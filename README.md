@@ -107,11 +107,10 @@ cd "C:\Users\ad14h\.gemini\antigravity\scratch\siad-mess\backend"
 
 Admin Mode is restricted to whitelisted owners/admins (including `ad14h`).
 
-| Credential | Value | Notes |
+| Credential | Configuration | Notes |
 |---|---|---|
-| **Owner Identity** | `ad14h` | Pre-whitelisted permanent owner (`ad14h@siadmess.com`, `ad14h@campus.edu`, `admin@siadmess.com`) |
-| **Admin PIN** | `948210` | Accepted in both Web Gatekeeper and PowerShell CLI |
-| **Master Passkey** | `SIAD-ADMIN-2026` | Alternate passkey for Web Gatekeeper and PowerShell CLI |
+| **Owner Identity** | `ad14h` | Pre-whitelisted permanent owner |
+| **Admin PIN / Passkey** | `VITE_ADMIN_PIN` / `VITE_ADMIN_PASSKEY` (or `$env:SIAD_ADMIN_PIN`) | Copy `.env.example` to `.env.local` and set your own secrets |
 
 ### Launch via PowerShell
 - **Interactive Admin CLI:** Run `.\admin-cli.ps1` (or double-click `ADMIN_CONSOLE.bat`).
@@ -120,12 +119,12 @@ Admin Mode is restricted to whitelisted owners/admins (including `ad14h`).
 
 ---
 
-## 🔑 Demo Accounts & Credentials
+## 🔑 Demo Accounts
 
-| Role | Email | Password | Access |
-|---|---|---|---|
-| **Admin (Owner)** | `ad14h` / `admin@siadmess.com` | `Admin@123` (PIN `948210`) | Store Admin Panel, Product CRUD, Photo Customizer, Whitelist Manager |
-| **Student** | `student@siadmess.com` | `Student@123` | Browsing, Cart, Checkout, Order Tracking, Saved Addresses |
+| Role | Email | Notes |
+|---|---|---|
+| **Admin (Owner)** | `ad14h` / `admin@siadmess.com` | Store Admin Panel, Product CRUD, Photo Customizer, Whitelist Manager |
+| **Student** | `student@siadmess.com` | Browsing, Cart, Checkout, Order Tracking, Saved Addresses |
 
 ---
 

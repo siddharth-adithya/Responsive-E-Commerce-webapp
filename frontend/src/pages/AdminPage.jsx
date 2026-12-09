@@ -161,10 +161,10 @@ export const AdminPage = ({ onNavigate }) => {
                   required
                   value={authPasskey}
                   onChange={(e) => setAuthPasskey(e.target.value)}
-                  placeholder="Enter Master Passkey or PIN (e.g. 948210)"
+                  placeholder="Enter Master Passkey or PIN"
                   className="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-brand-500"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">Master PIN: <code className="text-brand-600 font-bold">948210</code> or <code className="text-brand-600 font-bold">SIAD-ADMIN-2026</code></p>
+                <p className="text-[10px] text-slate-400 mt-1">Configured via <code className="text-brand-600 font-bold">VITE_ADMIN_PIN</code> / <code className="text-brand-600 font-bold">VITE_ADMIN_PASSKEY</code>.</p>
               </div>
 
               <div className="pt-2 flex gap-3">

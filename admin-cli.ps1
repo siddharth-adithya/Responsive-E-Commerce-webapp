@@ -18,7 +18,10 @@ $Port = 5500
 $ServerUrl = "http://localhost:$Port/"
 
 $AuthorizedUsers = @("ad14h", "ad14h@siadmess.com", "ad14h@campus.edu", "admin@siadmess.com")
-$ValidPasskeys = @("948210", "SIAD-ADMIN-2026")
+# Load optional local secrets file (git-ignored) or environment variables
+$LocalSecretsFile = Join-Path $ProjectRoot "admin-secrets.ps1"
+if (Test-Path $LocalSecretsFile) { . $LocalSecretsFile }
+$ValidPasskeys = @($env:SIAD_ADMIN_PIN, $env:SIAD_ADMIN_PASSKEY) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
 $CurrentWindowsUser = $env:USERNAME
 
 function Show-Banner {
@@ -46,6 +49,12 @@ function Invoke-AdminGatekeeper {
     if ([string]::IsNullOrWhiteSpace($identity) -or ($AuthorizedUsers -notcontains $identity.Trim().ToLower())) {
         Write-Host ""
         Write-Host "[DENIED] '$identity' is NOT in the SIAD Mess Admin Whitelist." -ForegroundColor Red
+        return $false
+    }
+
+    if ($ValidPasskeys.Count -eq 0) {
+        Write-Host ""
+        Write-Host "[SETUP] No admin passkey configured. Set `$env:SIAD_ADMIN_PIN or create git-ignored admin-secrets.ps1." -ForegroundColor Yellow
         return $false
     }
 
@@ -153,12 +162,11 @@ while ($true) {
         }
         "6" {
             Write-Host ""
-            Write-Host "=== SIAD Mess Admin Credentials ===" -ForegroundColor Yellow
-            Write-Host "  Owner ID       : ad14h" -ForegroundColor White
-            Write-Host "  Admin PIN      : 948210" -ForegroundColor Green
-            Write-Host "  Master Passkey : SIAD-ADMIN-2026" -ForegroundColor Green
-            Write-Host "  Whitelisted    : $($AuthorizedUsers -join ', ')" -ForegroundColor Cyan
-            Write-Host "===================================" -ForegroundColor Yellow
+            Write-Host "=== SIAD Mess Admin Whitelist ===" -ForegroundColor Yellow
+            Write-Host "  Owner ID    : ad14h" -ForegroundColor White
+            Write-Host "  Passkey Src : Env vars (SIAD_ADMIN_PIN / SIAD_ADMIN_PASSKEY) or admin-secrets.ps1" -ForegroundColor Cyan
+            Write-Host "  Whitelisted : $($AuthorizedUsers -join ', ')" -ForegroundColor Cyan
+            Write-Host "=================================" -ForegroundColor Yellow
             Write-Host ""
             Read-Host "Press Enter to continue"
         }

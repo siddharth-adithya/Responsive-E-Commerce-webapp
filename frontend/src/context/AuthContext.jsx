@@ -12,8 +12,8 @@ export const DEFAULT_ADMIN_WHITELIST = [
   'admin@siadmess.com'
 ];
 
-export const MASTER_ADMIN_PASSKEY = "SIAD-ADMIN-2026";
-export const MASTER_ADMIN_PIN = "948210";
+export const MASTER_ADMIN_PASSKEY = import.meta.env.VITE_ADMIN_PASSKEY || "";
+export const MASTER_ADMIN_PIN = import.meta.env.VITE_ADMIN_PIN || "";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {

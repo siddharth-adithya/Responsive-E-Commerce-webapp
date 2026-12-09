@@ -8,6 +8,10 @@ backend/target/
 .env
 .env.local
 .env.*.local
+admin-secrets.ps1
+*.pem
+*.key
+*.p12
 
 # Logs
 *.log
