@@ -42,19 +42,14 @@ function Invoke-AdminGatekeeper {
         return $true
     }
 
-    $identity = Read-Host "Enter Admin ID (default: $CurrentWindowsUser)"
-    if ([string]::IsNullOrWhiteSpace($identity)) {
-        $identity = $CurrentWindowsUser
-    }
-
-    if ($AuthorizedUsers -notcontains $identity.Trim().ToLower()) {
+    $identity = Read-Host "Enter Admin ID"
+    if ([string]::IsNullOrWhiteSpace($identity) -or ($AuthorizedUsers -notcontains $identity.Trim().ToLower())) {
         Write-Host ""
         Write-Host "[DENIED] '$identity' is NOT in the SIAD Mess Admin Whitelist." -ForegroundColor Red
-        Write-Host "Whitelisted accounts: $($AuthorizedUsers -join ', ')" -ForegroundColor DarkGray
         return $false
     }
 
-    $securePin = Read-Host "Enter Admin PIN (948210) or Master Passkey" -AsSecureString
+    $securePin = Read-Host "Enter Admin PIN or Master Passkey" -AsSecureString
     $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePin)
     $plainPin = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
     [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
