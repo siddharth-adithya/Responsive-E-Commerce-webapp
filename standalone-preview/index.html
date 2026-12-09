@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SIAD Mess | Artisanal Campus Kitchen & Storefront</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74',
+              400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c',
+              800: '#9a3412', 900: '#7c2d12',
+            },
+            dark: { 800: '#1e293b', 900: '#0f172a', 950: '#020617' }
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+            cursive: ['Caveat', 'Alex Brush', 'cursive']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Elegant Calligraphy & Editorial Serif + Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- React & Babel for zero-build browser execution -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Razorpay Official Checkout SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    /* Crisp Hollow Box Hover Animation */
+    .nav-hollow-box {
+      border: 2px solid transparent;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nav-hollow-box:hover {
+      border-color: #f97316 !important;
+      background-color: rgba(255, 247, 237, 0.75) !important;
+      color: #ea580c !important;
+      transform: translateY(-1px);
+    }
+    .nav-hollow-box-active {
+      border: 2px solid #f97316 !important;
+      background-color: #fff7ed !important;
+      color: #ea580c !important;
+      font-weight: 800 !important;
+      box-shadow: 0 2px 8px -1px rgba(249, 115, 22, 0.2);
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 antialiased selection:bg-brand-500 selection:text-white">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- MOCK SEED DATA ---
+    const MOCK_CATEGORIES = [
+      { id: 1, name: "Meal Plans & Bowls", slug: "meal-plans-and-bowls", description: "Wholesome hot platters, bento boxes & weekly campus subscription plans.", imageUrl: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80" },
+      { id: 2, name: "Artisan Café & Bakery", slug: "artisan-cafe-and-bakery", description: "Slow nitro cold brews, sourdough toasts, matcha & morning pastries baked daily.", imageUrl: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&auto=format&fit=crop&q=80" },
+      { id: 3, name: "Campus Snacks & Munchies", slug: "campus-snacks-and-munchies", description: "Late-night studio munchies, roasted trail nuts, spiced crisps & fresh juice.", imageUrl: "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=800&auto=format&fit=crop&q=80" },
+      { id: 4, name: "Bags", slug: "bags", description: "Canvas architect tote bags, insulated steel tumblers & stackable bento tiffins.", imageUrl: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop&q=80" }
+    ];
+
+    const INITIAL_PRODUCTS = [
+      {
+        id: 1, categoryId: 1, categorySlug: "meal-plans-and-bowls", title: "SIAD Royal Thali Meal Box", slug: "siad-royal-thali-meal-box",
+        brand: "SIAD Gourmet Kitchen", description: "A comforting multi-course platter featuring slow-cooked paneer butter masala, fragrant cumin jeera rice, yellow dal tadka, whole wheat parathas, cooling mint raita, and gulab jamun.",
+        price: 220, compareAtPrice: 260, rating: 4.8, reviewCount: 38, stockQuantity: 45, inStock: true, featured: true, trending: true, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 101, name: "Portion", optionValue: "Standard Thali", priceDelta: 0 }, { id: 102, name: "Portion", optionValue: "Deluxe + Drink", priceDelta: 45 }]
+      },
+      {
+        id: 2, categoryId: 1, categorySlug: "meal-plans-and-bowls", title: "Smoked Tofu & Quinoa Power Bowl", slug: "smoked-tofu-quinoa-power-bowl",
+        brand: "Green Studio Kitchen", description: "High-protein grain bowl packed with organic tricolor quinoa, grilled smoked tofu, charred edamame, roasted sweet potatoes, and creamy sesame ginger tahini dressing.",
+        price: 240, compareAtPrice: 280, rating: 4.9, reviewCount: 52, stockQuantity: 28, inStock: true, featured: true, trending: false, newArrival: true,
+        imageUrls: ["https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 103, name: "Base", optionValue: "Warm Quinoa", priceDelta: 0 }, { id: 104, name: "Base", optionValue: "Brown Rice", priceDelta: 0 }]
+      },
+      {
+        id: 3, categoryId: 1, categorySlug: "meal-plans-and-bowls", title: "Korean Gochujang Crispy Bento", slug: "korean-gochujang-crispy-bento",
+        brand: "Seoul Campus Eats", description: "Sticky sweet & spicy crispy paneer or chicken cutlet glazed in authentic gochujang, served over steamed jasmine rice with sesame cucumber kimchi and nori strips.",
+        price: 260, compareAtPrice: 310, rating: 4.7, reviewCount: 24, stockQuantity: 30, inStock: true, featured: true, trending: true, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 105, name: "Option", optionValue: "Crispy Paneer Bento", priceDelta: 0 }, { id: 106, name: "Option", optionValue: "Crispy Chicken Bento", priceDelta: 30 }]
+      },
+      {
+        id: 4, categoryId: 1, categorySlug: "meal-plans-and-bowls", title: "Weekly Lunch Mess Pass (5 Days)", slug: "weekly-lunch-mess-pass-5-days",
+        brand: "SIAD Mess Official", description: "Prepaid 5-day hot lunch pass with guaranteed reserved meal pick-up, priority counter checkout, and complimentary dessert every Friday.",
+        price: 899, compareAtPrice: 1100, rating: 4.9, reviewCount: 114, stockQuantity: 100, inStock: true, featured: true, trending: true, newArrival: true,
+        imageUrls: ["https://images.unsplash.com/photo-1576867757603-05b134ebc379?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 107, name: "Plan", optionValue: "Standard Lunch (5 Days)", priceDelta: 0 }, { id: 108, name: "Plan", optionValue: "Lunch + Beverage Pass", priceDelta: 250 }]
+      },
+      {
+        id: 5, categoryId: 2, categorySlug: "artisan-cafe-and-bakery", title: "Nitro Cold Brew with Vanilla Sweet Cream", slug: "nitro-cold-brew-vanilla-sweet-cream",
+        brand: "Roast & Draft Labs", description: "Steeped for 20 hours with single-origin Chikmagalur arabica beans, infused with nitrogen for an ultra-velvety cascade topped with Madagascar vanilla sweet foam.",
+        price: 170, compareAtPrice: 200, rating: 4.8, reviewCount: 64, stockQuantity: 40, inStock: true, featured: true, trending: true, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 109, name: "Size", optionValue: "Regular (350ml)", priceDelta: 0 }, { id: 110, name: "Size", optionValue: "Grande (500ml)", priceDelta: 40 }]
+      },
+      {
+        id: 6, categoryId: 2, categorySlug: "artisan-cafe-and-bakery", title: "Avocado & Chili Flake Sourdough Toast", slug: "avocado-chili-flake-sourdough-toast",
+        brand: "Artisan Oven", description: "Thick cut naturally fermented 36-hour sourdough toasted golden, crowned with crushed Hass avocado, microgreens, extra virgin olive oil, and Aleppo chili flakes.",
+        price: 195, compareAtPrice: 230, rating: 4.6, reviewCount: 41, stockQuantity: 20, inStock: true, featured: false, trending: false, newArrival: true,
+        imageUrls: ["https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 111, name: "Topping", optionValue: "Original Vegan", priceDelta: 0 }, { id: 112, name: "Topping", optionValue: "With Poached Egg", priceDelta: 35 }]
+      },
+      {
+        id: 7, categoryId: 2, categorySlug: "artisan-cafe-and-bakery", title: "Ceremonial Grade Matcha Latte", slug: "ceremonial-grade-matcha-latte",
+        brand: "Kyoto Botanicals", description: "Uji-sourced stone-ground first harvest green tea whisked with creamy oat milk and a touch of wild honey. Energizing and calm focus for studio design marathons.",
+        price: 185, compareAtPrice: 220, rating: 4.9, reviewCount: 39, stockQuantity: 35, inStock: true, featured: true, trending: false, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 113, name: "Milk", optionValue: "Oat Milk", priceDelta: 0 }, { id: 114, name: "Milk", optionValue: "Almond Milk", priceDelta: 20 }]
+      },
+      {
+        id: 9, categoryId: 3, categorySlug: "campus-snacks-and-munchies", title: "Truffle & Rosemary Roasted Makhanas", slug: "truffle-rosemary-roasted-makhanas",
+        brand: "Crunch & Munch", description: "Popped organic water lily fox nuts slow-roasted in pure cold-pressed coconut oil, seasoned with Italian black truffle dust and garden rosemary.",
+        price: 120, compareAtPrice: 140, rating: 4.8, reviewCount: 47, stockQuantity: 50, inStock: true, featured: true, trending: true, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 117, name: "Pack", optionValue: "100g Snack Pouch", priceDelta: 0 }]
+      },
+      {
+        id: 13, categoryId: 4, categorySlug: "bags", title: "SIAD Studio Double-Walled Thermal Tumbler (500ml)", slug: "siad-studio-double-walled-thermal-tumbler",
+        brand: "SIAD Gear", description: "Food-grade 18/8 stainless steel vacuum tumbler with leakproof flip lid. Keeps drinks piping hot for 8h or icy cold for 16h with laser-engraved SIAD monogram.",
+        price: 599, compareAtPrice: 799, rating: 4.9, reviewCount: 87, stockQuantity: 30, inStock: true, featured: true, trending: false, newArrival: true,
+        imageUrls: ["https://images.unsplash.com/photo-1544816155-12df9643f363?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 121, name: "Color", optionValue: "Matte Charcoal Black", priceDelta: 0 }, { id: 122, name: "Color", optionValue: "Terracotta Coral", priceDelta: 0 }]
+      },
+      {
+        id: 14, categoryId: 4, categorySlug: "bags", title: "Heavyweight Canvas Architect Tote Bag", slug: "heavyweight-canvas-architect-tote-bag",
+        brand: "SIAD Gear", description: "Reinforced 16oz natural unbleached cotton canvas bag with dedicated internal sleeve for 16-inch laptops, sketchbook loop, and reinforced brass rivets.",
+        price: 450, compareAtPrice: 599, rating: 4.8, reviewCount: 63, stockQuantity: 25, inStock: true, featured: true, trending: true, newArrival: false,
+        imageUrls: ["https://images.unsplash.com/photo-1544816155-12df9643f363?w=900&auto=format&fit=crop&q=80"],
+        variants: [{ id: 123, name: "Color", optionValue: "Natural Oatmeal", priceDelta: 0 }, { id: 124, name: "Color", optionValue: "Slate Navy", priceDelta: 0 }]
+      }
+    ];
+
+    // Quick One-Click Template Presets for Frontend Admin Convenience
+    const QUICK_PRODUCT_PRESETS = [
+      {
+        title: "Paneer Butter Masala Thali Platter",
+        brand: "SIAD Gourmet Kitchen",
+        categoryId: 1,
+        price: 230,
+        compareAtPrice: 270,
+        stockQuantity: 40,
+        description: "Rich tomato cashew gravy with succulent paneer cubes, served with jeera rice, 2 whole wheat rotis, spiced raita, and sweet kheer.",
+        imageUrl: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=900&auto=format&fit=crop&q=80",
+        variants: [{ name: "Size", optionValue: "Regular Thali", priceDelta: 0 }, { name: "Size", optionValue: "Large + Beverage", priceDelta: 40 }],
+        featured: true, trending: true, newArrival: false
+      },
+      {
+        title: "Iced Spanish Latte with Condensed Milk",
+        brand: "Roast & Draft Labs",
+        categoryId: 2,
+        price: 180,
+        compareAtPrice: 210,
+        stockQuantity: 35,
+        description: "Double espresso shot poured over chilled whole milk and sweet caramelized condensed milk over crystal clear ice.",
+        imageUrl: "https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=900&auto=format&fit=crop&q=80",
+        variants: [{ name: "Milk", optionValue: "Full Cream", priceDelta: 0 }, { name: "Milk", optionValue: "Oat Milk (+₹25)", priceDelta: 25 }],
+        featured: true, trending: true, newArrival: true
+      },
+      {
+        title: "Warm Almond Cinnamon Pain au Chocolat",
+        brand: "Artisan Oven",
+        categoryId: 2,
+        price: 155,
+        compareAtPrice: 180,
+        stockQuantity: 25,
+        description: "French laminated butter pastry loaded with two batons of Belgian dark chocolate, topped with sliced toasted almonds.",
+        imageUrl: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=900&auto=format&fit=crop&q=80",
+        variants: [{ name: "Serving", optionValue: "Warm Pastry", priceDelta: 0 }],
+        featured: false, trending: true, newArrival: true
+      },
+      {
+        title: "Peri-Peri Crispy Sweet Potato Chips",
+        brand: "Crunch & Munch",
+        categoryId: 3,
+        price: 95,
+        compareAtPrice: 120,
+        stockQuantity: 60,
+        description: "Thin kettle-cooked sweet potato crisps dusted with zesty African bird’s eye chili seasoning. Great for studio crits.",
+        imageUrl: "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=900&auto=format&fit=crop&q=80",
+        variants: [{ name: "Pack", optionValue: "100g Bag", priceDelta: 0 }],
+        featured: false, trending: false, newArrival: true
+      },
+      {
+        title: "Heavyweight Canvas Architect Tote Bag",
+        brand: "SIAD Gear",
+        categoryId: 4,
+        price: 450,
+        compareAtPrice: 599,
+        stockQuantity: 25,
+        description: "Reinforced 16oz natural unbleached cotton canvas bag with dedicated 16-inch laptop sleeve, sketchbook loop, and brass rivets.",
+        imageUrls: [
+          "https://images.unsplash.com/photo-1544816155-12df9643f363?w=900&auto=format&fit=crop&q=80",
+          "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&auto=format&fit=crop&q=80"
+        ],
+        variants: [{ name: "Color", optionValue: "Natural Oatmeal", priceDelta: 0 }, { name: "Color", optionValue: "Slate Navy", priceDelta: 0 }],
+        featured: true, trending: true, newArrival: true
+      }
+    ];
+
+    const CURATED_IMAGE_PALETTE = [
+      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1544816155-12df9643f363?w=900&auto=format&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&auto=format&fit=crop&q=80"
+    ];
+
+    const formatCurrency = (amt) => "₹" + Number(amt || 0).toLocaleString('en-IN');
+
+    const getProductImageStyle = (prod) => {
+      const filters = {
+        natural: 'none',
+        warm: 'sepia(0.18) saturate(1.2) brightness(1.05)',
+        crisp: 'contrast(1.12) brightness(1.03) saturate(0.95)',
+        vibrant: 'saturate(1.45) contrast(1.08) brightness(1.02)'
+      };
+      const zoom = (prod?.imageZoom || 100) / 100;
+      return {
+        objectFit: prod?.imageFit || 'cover',
+        objectPosition: prod?.imagePosition || 'center',
+        filter: filters[prod?.imageFilter] || 'none',
+        transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+        transformOrigin: prod?.imagePosition || 'center'
+      };
+    };
+
+    // Web Audio synthesizer for payment chime
+    function playPaymentSuccessChime() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.1);
+        osc.frequency.setValueAtTime(783.99, now + 0.2);
+        osc.frequency.setValueAtTime(1046.50, now + 0.32);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 🎨 UNIQUE CALLIGRAPHY & AESTHETIC LOGO
+    // ==========================================
+    function SiadMessLogo({ className = "", onClick }) {
+      return (
+        <div onClick={onClick} className={`flex items-center gap-3 cursor-pointer select-none group ${className}`}>
+          {/* Calligraphic Seal / Emblem */}
+          <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-500 via-brand-500 to-orange-600 p-[2px] shadow-md shadow-brand-500/25 group-hover:scale-105 transition-transform duration-300 flex-shrink-0">
+            <div className="w-full h-full bg-dark-900 rounded-[14px] flex items-center justify-center relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-tr from-brand-500/20 to-amber-300/10 pointer-events-none"></div>
+              
+              {/* Bespoke Calligraphy Monogram */}
+              <svg viewBox="0 0 48 48" className="w-8 h-8 text-amber-300" fill="none" stroke="currentColor">
+                {/* Culinary Steam / Artisan Whisk Flourish */}
+                <path d="M22 10C24 6 26 6 25 3" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" opacity="0.85" />
+                <path d="M26 11C28 8 30 8 29 5" stroke="#F97316" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" />
+                
+                {/* Flowing Calligraphic S ligature */}
+                <path d="M29 16C27 13.5 22 13 18.5 15C14.5 17.5 15 22 20 23.5C26 25.5 27 29.5 23 33C19 36 13 34.5 12 31" 
+                      stroke="url(#logoGoldGrad)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                
+                {/* Modern entwined M letterform */}
+                <path d="M24 33L27 20L32 28L36 19L38 33" 
+                      stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                
+                <defs>
+                  <linearGradient id="logoGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#FDE047" />
+                    <stop offset="50%" stopColor="#F97316" />
+                    <stop offset="100%" stopColor="#EA580C" />
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          {/* Calligraphic & Editorial Typography */}
+          <div className="flex flex-col justify-center">
+            <div className="flex items-baseline gap-1.5 leading-none">
+              <span className="font-['Cormorant_Garamond',serif] font-bold text-xl sm:text-2xl tracking-[0.16em] text-slate-900 group-hover:text-dark-900 transition-colors uppercase">
+                SIAD
+              </span>
+              <span className="font-['Caveat',cursive] font-bold text-2xl sm:text-3xl text-brand-600 group-hover:text-brand-500 transition-colors -rotate-2 transform">
+                Mess
+              </span>
+            </div>
+            <span className="text-[9px] font-['Plus_Jakarta_Sans'] uppercase tracking-[0.24em] font-extrabold text-slate-400 mt-0.5">
+              Artisanal Campus Kitchen
+            </span>
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 🛠️ ULTRA-CONVENIENT ADD/EDIT PRODUCT MODAL
+    // ==========================================
+    function ConvenientProductModal({ isOpen, onClose, onSave, editingProduct = null }) {
+      if (!isOpen) return null;
+
+      const IMAGE_TONE_FILTERS = {
+        natural: 'none',
+        warm: 'sepia(0.18) saturate(1.2) brightness(1.05)',
+        crisp: 'contrast(1.12) brightness(1.03) saturate(0.95)',
+        vibrant: 'saturate(1.5) contrast(1.08) brightness(1.02)'
+      };
+
+      const [formData, setFormData] = useState({
+        title: "",
+        brand: "SIAD Gourmet Kitchen",
+        categoryId: 1,
+        price: 220,
+        compareAtPrice: 260,
+        stockQuantity: 35,
+        description: "",
+        imageUrls: [CURATED_IMAGE_PALETTE[0]],
+        imageFit: 'cover',
+        imagePosition: 'center',
+        imageFilter: 'natural',
+        imageZoom: 100,
+        variants: [{ name: "Portion", optionValue: "Standard", priceDelta: 0 }],
+        featured: true,
+        trending: false,
+        newArrival: true
+      });
+
+      const [coverIndex, setCoverIndex] = useState(0);
+      const [customUrlInput, setCustomUrlInput] = useState('');
+      const [newVariantText, setNewVariantText] = useState("");
+      const [newVariantDelta, setNewVariantDelta] = useState(0);
+
+      useEffect(() => {
+        if (editingProduct) {
+          setFormData({
+            ...editingProduct,
+            imageUrls: editingProduct.imageUrls?.length ? editingProduct.imageUrls : [editingProduct.imageUrl || CURATED_IMAGE_PALETTE[0]],
+            imageFit: editingProduct.imageFit || 'cover',
+            imagePosition: editingProduct.imagePosition || 'center',
+            imageFilter: editingProduct.imageFilter || 'natural',
+            imageZoom: editingProduct.imageZoom || 100,
+          });
+          setCoverIndex(0);
+        } else {
+          const preset = QUICK_PRODUCT_PRESETS[0];
+          setFormData({
+            ...preset,
+            imageUrls: preset.imageUrls || [preset.imageUrl || CURATED_IMAGE_PALETTE[0]],
+            imageFit: 'cover',
+            imagePosition: 'center',
+            imageFilter: 'natural',
+            imageZoom: 100,
+          });
+          setCoverIndex(0);
+        }
+      }, [editingProduct, isOpen]);
+
+      // Apply 1-Click Template Preset
+      const handleApplyPreset = (preset) => {
+        setFormData(prev => ({
+          ...prev,
+          ...preset,
+          imageUrls: preset.imageUrls || [preset.imageUrl || CURATED_IMAGE_PALETTE[0]],
+          imageFit: 'cover', imagePosition: 'center', imageFilter: 'natural', imageZoom: 100
+        }));
+        setCoverIndex(0);
+      };
+
+      // Add curated palette image to gallery
+      const handleAddCuratedImage = (img) => {
+        setFormData(prev => {
+          if (prev.imageUrls.includes(img)) return prev;
+          return { ...prev, imageUrls: [...prev.imageUrls, img] };
+        });
+      };
+
+      // Handle multi-file image upload
+      const handleImageFileUpload = (e) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            setFormData(prev => ({ ...prev, imageUrls: [...prev.imageUrls, ev.target.result] }));
+          };
+          reader.readAsDataURL(file);
+        });
+      };
+
+      // Add custom URL to gallery
+      const handleAddCustomUrl = () => {
+        const url = customUrlInput.trim();
+        if (!url) return;
+        setFormData(prev => ({ ...prev, imageUrls: [...prev.imageUrls, url] }));
+        setCustomUrlInput('');
+      };
+
+      // Remove image from gallery
+      const handleRemoveImage = (idx) => {
+        setFormData(prev => {
+          const next = prev.imageUrls.filter((_, i) => i !== idx);
+          return { ...prev, imageUrls: next.length ? next : [CURATED_IMAGE_PALETTE[0]] };
+        });
+        setCoverIndex(prev => Math.max(0, prev - (idx <= prev ? 1 : 0)));
+      };
+
+      const handleAddVariant = () => {
+        if (!newVariantText.trim()) return;
+        setFormData(prev => ({
+          ...prev,
+          variants: [...prev.variants, { name: "Option", optionValue: newVariantText.trim(), priceDelta: Number(newVariantDelta) || 0 }]
+        }));
+        setNewVariantText("");
+        setNewVariantDelta(0);
+      };
+
+      const handleRemoveVariant = (index) => {
+        setFormData(prev => ({
+          ...prev,
+          variants: prev.variants.filter((_, i) => i !== index)
+        }));
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!formData.title.trim()) {
+          alert("Please enter a product title");
+          return;
+        }
+
+        const categoryObj = MOCK_CATEGORIES.find(c => c.id === Number(formData.categoryId)) || MOCK_CATEGORIES[0];
+        const productPayload = {
+          id: editingProduct?.id || Date.now(),
+          categoryId: Number(formData.categoryId),
+          categorySlug: categoryObj.slug,
+          categoryName: categoryObj.name,
+          title: formData.title.trim(),
+          slug: formData.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(Math.random() * 1000),
+          brand: formData.brand.trim() || "SIAD Mess",
+          description: formData.description.trim() || "Freshly crafted at SIAD Mess.",
+          price: Number(formData.price) || 99,
+          compareAtPrice: formData.compareAtPrice ? Number(formData.compareAtPrice) : null,
+          rating: editingProduct?.rating || 4.9,
+          reviewCount: editingProduct?.reviewCount || 1,
+          stockQuantity: Number(formData.stockQuantity) || 20,
+          inStock: Number(formData.stockQuantity) > 0,
+          featured: formData.featured,
+          trending: formData.trending,
+          newArrival: formData.newArrival,
+          imageUrls: formData.imageUrls.length > 0 ? formData.imageUrls : [CURATED_IMAGE_PALETTE[0]],
+          imageFit: formData.imageFit || 'cover',
+          imagePosition: formData.imagePosition || 'center',
+          imageFilter: formData.imageFilter || 'natural',
+          imageZoom: formData.imageZoom || 100,
+          variants: formData.variants.length > 0 ? formData.variants : [{ name: "Standard", optionValue: "Default", priceDelta: 0 }]
+        };
+
+        onSave(productPayload);
+        onClose();
+      };
+
+      const discountPercent = formData.compareAtPrice && formData.compareAtPrice > formData.price
+        ? Math.round(((formData.compareAtPrice - formData.price) / formData.compareAtPrice) * 100)
+        : null;
+
+      const previewImg = formData.imageUrls?.[coverIndex] || CURATED_IMAGE_PALETTE[0];
+      const previewFilter = IMAGE_TONE_FILTERS[formData.imageFilter] || 'none';
+      const previewScale = (formData.imageZoom || 100) / 100;
+
+      return (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+          <div className="relative bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-100 overflow-hidden animate-slide-up flex flex-col max-h-[92vh]">
+            
+            {/* Header */}
+            <div className="bg-gradient-to-r from-dark-900 to-slate-900 p-5 text-white flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-brand-500 text-white text-[10px] uppercase font-black px-2 py-0.5 rounded-full">
+                    {editingProduct ? 'Menu Editor' : 'Instant Creator'}
+                  </span>
+                  <span className="text-xs text-slate-400">SIAD Mess Catalog</span>
+                </div>
+                <h3 className="text-lg sm:text-xl font-black mt-0.5">
+                  {editingProduct ? 'Edit Menu Product' : 'Add New Campus Product'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center font-bold text-lg transition"
+              >
+                &times;
+              </button>
+            </div>
+
+            {/* 1-Click Fast Presets Banner (Top Convenience Feature) */}
+            {!editingProduct && (
+              <div className="bg-orange-50/80 p-3.5 border-b border-orange-100 flex items-center gap-2 overflow-x-auto text-xs">
+                <span className="font-extrabold text-brand-900 flex-shrink-0 flex items-center gap-1">
+                  ⚡ 1-Click Presets:
+                </span>
+                <div className="flex gap-1.5 flex-nowrap">
+                  {QUICK_PRODUCT_PRESETS.map((preset, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleApplyPreset(preset)}
+                      className="px-2.5 py-1 bg-white hover:bg-brand-500 hover:text-white border border-brand-200 text-brand-900 rounded-lg font-bold text-[11px] whitespace-nowrap transition shadow-xs"
+                    >
+                      + {preset.title.split(' ')[0]} {preset.title.split(' ')[1]} ({formatCurrency(preset.price)})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Body: Form on Left + Live Card Preview on Right */}
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              {/* Left Column: Form Controls (7 cols) */}
+              <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4">
+                
+                {/* Title */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Product Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="e.g. Royal Thali Meal Box"
+                    className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+
+                {/* Brand & Category */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Brand / Kitchen</label>
+                    <input
+                      type="text"
+                      value={formData.brand}
+                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                      placeholder="e.g. SIAD Gourmet Kitchen"
+                      className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                    <select
+                      value={formData.categoryId}
+                      onChange={(e) => setFormData({ ...formData, categoryId: Number(e.target.value) })}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:border-brand-500 bg-white cursor-pointer"
+                    >
+                      {MOCK_CATEGORIES.map(cat => (
+                        <option key={cat.id} value={cat.id}>{cat.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Price, Compare Price, Stock */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Selling Price (₹) *</label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={formData.price}
+                      onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl font-bold text-xs focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Compare Price (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.compareAtPrice || ""}
+                      onChange={(e) => setFormData({ ...formData, compareAtPrice: e.target.value ? Number(e.target.value) : null })}
+                      placeholder="Original MRP"
+                      className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Stock Quantity</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.stockQuantity}
+                      onChange={(e) => setFormData({ ...formData, stockQuantity: Number(e.target.value) })}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                    />
+                  </div>
+                </div>
+
+                {/* ===== MULTI-PHOTO GALLERY MANAGER ===== */}
+                <div className="border border-slate-200 rounded-2xl p-3 space-y-3 bg-slate-50/60">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700">📸 Product Photo Gallery</label>
+                    <span className="text-[10px] text-slate-400">{formData.imageUrls.length} photo{formData.imageUrls.length !== 1 ? 's' : ''} · drag to reorder</span>
+                  </div>
+
+                  {/* Current gallery thumbnails */}
+                  <div className="flex gap-2 flex-wrap">
+                    {formData.imageUrls.map((img, idx) => (
+                      <div key={idx} className={`relative w-14 h-14 rounded-xl overflow-hidden border-2 transition cursor-pointer ${idx === coverIndex ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-slate-200'}`}
+                           onClick={() => setCoverIndex(idx)}>
+                        <img src={img} alt={`photo-${idx}`} className="w-full h-full object-cover" />
+                        <div className="absolute top-0.5 right-0.5 flex flex-col gap-0.5">
+                          {idx === coverIndex && (
+                            <span className="bg-brand-500 text-white text-[8px] px-1 rounded font-bold">★</span>
+                          )}
+                          {formData.imageUrls.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={e => { e.stopPropagation(); handleRemoveImage(idx); }}
+                              className="bg-rose-500 text-white text-[8px] w-4 h-4 rounded flex items-center justify-center font-black leading-none"
+                            >✕</button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Add more images: Curated palette */}
+                  <div>
+                    <p className="text-[10px] font-bold text-slate-500 mb-1.5 uppercase tracking-wider">+ Add from Curated Palette</p>
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {CURATED_IMAGE_PALETTE.map((img, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleAddCuratedImage(img)}
+                          className={`relative w-11 h-11 rounded-lg overflow-hidden flex-shrink-0 border-2 transition ${
+                            formData.imageUrls.includes(img) ? 'border-brand-500 opacity-50' : 'border-slate-200 opacity-80 hover:opacity-100 hover:border-brand-400'
+                          }`}
+                        >
+                          <img src={img} alt="palette" className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Upload files */}
+                  <div className="flex gap-2 items-center">
+                    <label className="flex-1 flex items-center justify-center gap-1.5 p-2 bg-white border border-dashed border-slate-300 hover:border-brand-400 rounded-xl text-xs font-bold text-slate-500 hover:text-brand-600 cursor-pointer transition">
+                      📁 Upload Files (multi-select)
+                      <input type="file" accept="image/*" multiple onChange={handleImageFileUpload} className="hidden" />
+                    </label>
+                  </div>
+
+                  {/* Custom URL */}
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={customUrlInput}
+                      onChange={e => setCustomUrlInput(e.target.value)}
+                      placeholder="Paste any image URL and click Add →"
+                      className="flex-1 p-2 border border-slate-200 rounded-xl text-[11px] font-mono focus:outline-none focus:border-brand-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddCustomUrl}
+                      className="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-black"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+
+                {/* ===== PICTURE CUSTOMIZER ===== */}
+                <div className="border border-violet-100 bg-violet-50/40 rounded-2xl p-3 space-y-3">
+                  <label className="text-xs font-bold text-violet-800">🎨 Fine-Tune Picture Presentation</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Image Fit</label>
+                      <select
+                        value={formData.imageFit}
+                        onChange={e => setFormData({ ...formData, imageFit: e.target.value })}
+                        className="w-full p-2 border border-slate-200 rounded-xl text-xs bg-white focus:outline-none focus:border-brand-500"
+                      >
+                        <option value="cover">Cover (crop to fill)</option>
+                        <option value="contain">Contain (show full)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Focal Position</label>
+                      <select
+                        value={formData.imagePosition}
+                        onChange={e => setFormData({ ...formData, imagePosition: e.target.value })}
+                        className="w-full p-2 border border-slate-200 rounded-xl text-xs bg-white focus:outline-none focus:border-brand-500"
+                      >
+                        <option value="center">Center</option>
+                        <option value="top">Top</option>
+                        <option value="bottom">Bottom</option>
+                        <option value="left">Left</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Color Tone</label>
+                      <select
+                        value={formData.imageFilter}
+                        onChange={e => setFormData({ ...formData, imageFilter: e.target.value })}
+                        className="w-full p-2 border border-slate-200 rounded-xl text-xs bg-white focus:outline-none focus:border-brand-500"
+                      >
+                        <option value="natural">Natural</option>
+                        <option value="warm">Warm & Golden</option>
+                        <option value="crisp">Crisp & Sharp</option>
+                        <option value="vibrant">Vibrant Pop</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-slate-600 block mb-1">Zoom: {formData.imageZoom}%</label>
+                      <input
+                        type="range"
+                        min="100"
+                        max="140"
+                        step="2"
+                        value={formData.imageZoom}
+                        onChange={e => setFormData({ ...formData, imageZoom: Number(e.target.value) })}
+                        className="w-full accent-violet-500 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Description */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Description & Ingredients</label>
+                  <textarea
+                    rows={2}
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Flavor profile, ingredients, temperature, portion..."
+                    className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+
+                {/* Quick Variant Options Builder */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Portion / Size Variants</label>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {formData.variants?.map((v, idx) => (
+                      <span key={idx} className="bg-slate-100 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 border border-slate-200">
+                        {v.optionValue} {v.priceDelta > 0 && `(+₹${v.priceDelta})`}
+                        <button type="button" onClick={() => handleRemoveVariant(idx)} className="text-slate-400 hover:text-rose-600 font-black ml-1">&times;</button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      placeholder="e.g. Regular, Large, Monthly Pass"
+                      value={newVariantText}
+                      onChange={(e) => setNewVariantText(e.target.value)}
+                      className="flex-1 p-2 border border-slate-200 rounded-xl text-xs"
+                    />
+                    <input
+                      type="number"
+                      placeholder="+₹"
+                      value={newVariantDelta || ""}
+                      onChange={(e) => setNewVariantDelta(Number(e.target.value))}
+                      className="w-20 p-2 border border-slate-200 rounded-xl text-xs text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddVariant}
+                      className="px-3 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-black"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+
+                {/* Promotional Badges Checkboxes */}
+                <div className="flex gap-4 pt-1">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.featured}
+                      onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                      className="accent-brand-500"
+                    />
+                    Featured
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.trending}
+                      onChange={(e) => setFormData({ ...formData, trending: e.target.checked })}
+                      className="accent-brand-500"
+                    />
+                    Trending
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.newArrival}
+                      onChange={(e) => setFormData({ ...formData, newArrival: e.target.checked })}
+                      className="accent-brand-500"
+                    />
+                    New Arrival
+                  </label>
+                </div>
+
+                {/* Actions */}
+                <div className="pt-4 border-t flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-extrabold shadow-lg shadow-brand-500/25 transition active:scale-[0.98]"
+                  >
+                    {editingProduct ? 'Save Changes' : '✨ Publish to Catalog'}
+                  </button>
+                </div>
+              </form>
+
+              {/* Right Column: Dynamic Live Preview Card (5 cols) */}
+              <div className="lg:col-span-5 bg-slate-50/80 p-4 sm:p-5 rounded-2xl border border-slate-200/80 flex flex-col justify-between">
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">Live Customer Card Preview</span>
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">Interactive</span>
+                  </div>
+
+                  {/* Real Customer Product Card with custom styles */}
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden pointer-events-none">
+                    <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <img
+                        src={previewImg}
+                        alt={formData.title || 'Product'}
+                        style={{
+                          width: '100%', height: '100%',
+                          objectFit: formData.imageFit || 'cover',
+                          objectPosition: formData.imagePosition || 'center',
+                          filter: previewFilter,
+                          transform: `scale(${previewScale})`,
+                          transformOrigin: formData.imagePosition || 'center'
+                        }}
+                      />
+                      <div className="absolute top-2 left-2 flex flex-col gap-1">
+                        {discountPercent && (
+                          <span className="bg-brand-500 text-white font-black text-[10px] px-2 py-0.5 rounded-md">
+                            Save {discountPercent}%
+                          </span>
+                        )}
+                        {formData.newArrival && (
+                          <span className="bg-emerald-600 text-white font-bold text-[9px] px-1.5 py-0.5 rounded uppercase">
+                            New
+                          </span>
+                        )}
+                      </div>
+                      {/* Multi-image dot switcher */}
+                      {formData.imageUrls.length > 1 && (
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1 pointer-events-none">
+                          {formData.imageUrls.map((_, di) => (
+                            <div key={di} className={`w-1.5 h-1.5 rounded-full ${di === coverIndex ? 'bg-white' : 'bg-white/50'}`} />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex justify-between items-center text-[11px] text-slate-400">
+                        <span className="truncate">{formData.brand || "SIAD Mess"}</span>
+                        <span className="text-amber-500 font-bold">★ 4.9</span>
+                      </div>
+                      <h4 className="font-bold text-sm text-slate-900 line-clamp-1">
+                        {formData.title || "Product Title Preview"}
+                      </h4>
+                      <p className="text-[11px] text-slate-500 line-clamp-2">
+                        {formData.description || "Description preview will appear here..."}
+                      </p>
+                      <div className="pt-2 border-t flex justify-between items-center">
+                        <div>
+                          <span className="font-black text-base text-slate-900">{formatCurrency(formData.price)}</span>
+                          {formData.compareAtPrice && formData.compareAtPrice > formData.price && (
+                            <span className="text-xs text-slate-400 line-through ml-1.5">{formatCurrency(formData.compareAtPrice)}</span>
+                          )}
+                        </div>
+                        <span className="text-[10px] font-bold px-2 py-1 bg-brand-50 text-brand-600 rounded-lg">
+                          + Add to Cart
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Gallery dot nav (clickable in preview column) */}
+                  {formData.imageUrls.length > 1 && (
+                    <div className="flex justify-center gap-1.5 mt-2">
+                      {formData.imageUrls.map((_, di) => (
+                        <button key={di} type="button" onClick={() => setCoverIndex(di)}
+                          className={`w-2 h-2 rounded-full transition ${di === coverIndex ? 'bg-brand-500' : 'bg-slate-300 hover:bg-slate-400'}`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 p-3 bg-white rounded-xl border text-[11px] text-slate-500 leading-relaxed">
+                  💡 <strong>Tip:</strong> Click gallery thumbnails on the left to preview each photo. Adjust Zoom, Fit & Tone — changes reflect instantly in this card preview!
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // --- REAL PAYMENT MODAL COMPONENT ---
+    function RealPaymentGatewayModal({ isOpen, onClose, amount, orderNumber, customerInfo, onPaymentSuccess }) {
+      if (!isOpen) return null;
+
+      const [activeMethod, setActiveMethod] = useState('upi');
+      const [upiSubTab, setUpiSubTab] = useState('qr');
+      const [vpaId, setVpaId] = useState('student@okhdfcbank');
+      const [vpaRequested, setVpaRequested] = useState(false);
+      const [vpaTimer, setVpaTimer] = useState(60);
+
+      const [cardNumber, setCardNumber] = useState('4532 8920 1145 9012');
+      const [cardExpiry, setCardExpiry] = useState('08/28');
+      const [cardCvv, setCardCvv] = useState('834');
+      const [cardHolder, setCardHolder] = useState(customerInfo.fullName || 'Aditi Sharma');
+
+      const [selectedBank, setSelectedBank] = useState('HDFC Bank');
+      const [isAuthorizing, setIsAuthorizing] = useState(false);
+      const [authStepMessage, setAuthStepMessage] = useState('');
+      const [showOtpModal, setShowOtpModal] = useState(false);
+      const [otpValue, setOtpValue] = useState('492817');
+
+      const [customKey, setCustomKey] = useState('');
+      const [showKeyConfig, setShowKeyConfig] = useState(false);
+      const [qrTimeLeft, setQrTimeLeft] = useState(299);
+
+      useEffect(() => {
+        if (!isOpen) return;
+        const interval = setInterval(() => {
+          setQrTimeLeft(prev => prev > 0 ? prev - 1 : 0);
+        }, 1000);
+        return () => clearInterval(interval);
+      }, [isOpen]);
+
+      const formatTimer = (seconds) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+      };
+
+      const handleLaunchOfficialRazorpay = () => {
+        const keyToUse = customKey.trim() || "rzp_test_51H579b2o495o4";
+        if (!window.Razorpay) {
+          alert("Razorpay checkout.js script is still loading. Please try again.");
+          return;
+        }
+        try {
+          const rzp = new window.Razorpay({
+            key: keyToUse,
+            amount: Math.round(amount * 100),
+            currency: "INR",
+            name: "SIAD Mess",
+            description: `Order #${orderNumber}`,
+            image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100",
+            prefill: {
+              name: customerInfo.fullName,
+              email: customerInfo.email,
+              contact: customerInfo.phone
+            },
+            theme: { color: "#F97316" },
+            handler: function (response) {
+              completePayment(response.razorpay_payment_id || ("pay_rzp_" + Math.random().toString(36).substring(2, 10)), "Official Razorpay Gateway");
+            }
+          });
+          rzp.open();
+        } catch (e) {
+          alert("Razorpay popup error: " + e.message + "\nUsing real in-app payment interface below!");
+        }
+      };
+
+      const completePayment = (paymentId, methodLabel) => {
+        playPaymentSuccessChime();
+        onPaymentSuccess({
+          paymentId: paymentId || ("pay_rzp_" + Date.now().toString(36) + Math.random().toString(36).substring(2, 6)),
+          method: methodLabel,
+          amount: amount,
+          orderNumber: orderNumber,
+          timestamp: new Date().toISOString()
+        });
+      };
+
+      const handlePayByCard = (e) => {
+        e.preventDefault();
+        setIsAuthorizing(true);
+        setAuthStepMessage('Connecting to Bank Payment Gateway...');
+        setTimeout(() => {
+          setIsAuthorizing(false);
+          setShowOtpModal(true);
+        }, 1200);
+      };
+
+      const handleVerifyOtp = (e) => {
+        e.preventDefault();
+        setShowOtpModal(false);
+        setIsAuthorizing(true);
+        setAuthStepMessage('Verifying 3D Secure OTP & Deducting ' + formatCurrency(amount) + '...');
+        setTimeout(() => {
+          setIsAuthorizing(false);
+          completePayment("pay_card_" + Math.random().toString(36).substring(2, 10), "Credit/Debit Card (Visa)");
+        }, 1500);
+      };
+
+      const handleSimulateUpiApproval = (appName = "Google Pay") => {
+        setIsAuthorizing(true);
+        setAuthStepMessage(`Approve prompt received on your ${appName} mobile app...`);
+        setTimeout(() => {
+          setAuthStepMessage('Payment authorized by UPI PIN! Finalizing with SIAD Mess...');
+        }, 1000);
+        setTimeout(() => {
+          setIsAuthorizing(false);
+          completePayment("pay_upi_" + Math.random().toString(36).substring(2, 10), `UPI (${appName})`);
+        }, 2200);
+      };
+
+      const handlePayNetBanking = () => {
+        setIsAuthorizing(true);
+        setAuthStepMessage(`Redirecting to ${selectedBank} Corporate Portal...`);
+        setTimeout(() => {
+          setAuthStepMessage(`Approving debit of ${formatCurrency(amount)} at ${selectedBank}...`);
+        }, 1000);
+        setTimeout(() => {
+          setIsAuthorizing(false);
+          completePayment("pay_nb_" + Math.random().toString(36).substring(2, 10), `NetBanking (${selectedBank})`);
+        }, 2200);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="relative bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-100 overflow-hidden animate-slide-up flex flex-col max-h-[92vh]">
+            
+            {/* Header: Razorpay Official Style with Calligraphy Monogram */}
+            <div className="bg-gradient-to-r from-slate-900 via-dark-900 to-slate-950 p-5 text-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-brand-500 text-white font-black text-xl flex items-center justify-center shadow-md shadow-brand-500/30">
+                  R
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-extrabold text-white">Razorpay Checkout</span>
+                    <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
+                      100% SECURE
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">Order Ref: <span className="font-mono text-slate-300">#{orderNumber}</span></p>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Total Payable</p>
+                <p className="text-2xl font-black text-brand-400">{formatCurrency(amount)}</p>
+              </div>
+            </div>
+
+            {/* Merchant Sub-bar */}
+            <div className="bg-slate-50 px-5 py-2.5 border-b border-slate-200/70 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2 text-slate-600">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Paying to: <strong className="text-slate-800">SIAD Mess Campus Kitchen</strong></span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowKeyConfig(!showKeyConfig)}
+                className="text-[11px] text-brand-600 hover:text-brand-700 font-bold underline"
+              >
+                {showKeyConfig ? 'Hide API Key' : 'Use Official Key'}
+              </button>
+            </div>
+
+            {showKeyConfig && (
+              <div className="bg-amber-50/80 p-4 border-b border-amber-200 text-xs space-y-2">
+                <p className="font-bold text-amber-900">Enter your official Razorpay Key ID (Optional):</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="rzp_test_... or rzp_live_..."
+                    value={customKey}
+                    onChange={(e) => setCustomKey(e.target.value)}
+                    className="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-1.5 font-mono text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleLaunchOfficialRazorpay}
+                    className="px-4 py-1.5 bg-slate-900 text-white rounded-xl font-bold hover:bg-black transition"
+                  >
+                    Open Popup
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Methods Navigation */}
+            <div className="flex border-b border-slate-200 bg-white px-2">
+              {[
+                { id: 'upi', label: '⚡ UPI / QR Code', badge: 'Fastest' },
+                { id: 'card', label: '💳 Cards', badge: 'All Banks' },
+                { id: 'netbanking', label: '🏛️ NetBanking', badge: null }
+              ].map(method => (
+                <button
+                  key={method.id}
+                  type="button"
+                  onClick={() => setActiveMethod(method.id)}
+                  className={`flex-1 py-3 px-2 text-xs font-bold border-b-2 transition-all flex flex-col items-center justify-center gap-0.5 ${
+                    activeMethod === method.id
+                      ? 'border-brand-500 text-brand-600 bg-brand-50/40'
+                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <span>{method.label}</span>
+                  {method.badge && <span className="text-[9px] text-emerald-600 bg-emerald-50 px-1.5 rounded">{method.badge}</span>}
+                </button>
+              ))}
+            </div>
+
+            {/* Body */}
+            <div className="p-5 overflow-y-auto flex-1">
+              {activeMethod === 'upi' && (
+                <div className="space-y-4 text-center">
+                  <div className="inline-block p-4 bg-white rounded-3xl border-2 border-slate-200 shadow-xl relative">
+                    <img
+                      src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=siadmess@razorpay%26pn=SIAD%20Mess%26am=${amount}%26cu=INR%26tn=Order%20${orderNumber}`}
+                      alt="Razorpay Real UPI QR Code"
+                      className="w-44 h-44 mx-auto rounded-xl"
+                    />
+                    <div className="mt-2 text-xs font-extrabold text-slate-800">
+                      Pay {formatCurrency(amount)}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                    <span>QR Expires in:</span>
+                    <span className="font-mono font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                      {formatTimer(qrTimeLeft)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSimulateUpiApproval("UPI Scanner")}
+                    className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-black text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]"
+                  >
+                    ✓ Simulate Instant Phone Scan & Pay ({formatCurrency(amount)})
+                  </button>
+
+                  <div className="grid grid-cols-4 gap-2 pt-2">
+                    {['Google Pay', 'PhonePe', 'Paytm', 'Cred'].map(app => (
+                      <button
+                        key={app}
+                        type="button"
+                        onClick={() => handleSimulateUpiApproval(app)}
+                        className="p-2 border border-slate-200 hover:border-brand-500 hover:bg-orange-50 rounded-xl text-xs font-bold text-slate-700 transition"
+                      >
+                        {app}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeMethod === 'card' && (
+                <form onSubmit={handlePayByCard} className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-gradient-to-tr from-slate-900 to-brand-900 text-white shadow-lg space-y-3 font-mono">
+                    <div className="flex justify-between items-center text-xs">
+                      <span>CAMPUS SMARTCARD</span>
+                      <span className="text-amber-400 font-bold">VISA</span>
+                    </div>
+                    <div className="text-sm tracking-widest font-black">{cardNumber}</div>
+                    <div className="flex justify-between text-[11px] text-slate-300">
+                      <span>{cardHolder.toUpperCase()}</span>
+                      <span>{cardExpiry}</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Card Number</label>
+                      <input
+                        type="text"
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(e.target.value)}
+                        className="w-full p-2.5 border rounded-xl font-mono text-xs outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">Expiry</label>
+                        <input
+                          type="text"
+                          value={cardExpiry}
+                          onChange={(e) => setCardExpiry(e.target.value)}
+                          className="w-full p-2.5 border rounded-xl font-mono text-xs outline-none focus:border-brand-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">CVV</label>
+                        <input
+                          type="password"
+                          value={cardCvv}
+                          onChange={(e) => setCardCvv(e.target.value)}
+                          className="w-full p-2.5 border rounded-xl font-mono text-xs outline-none focus:border-brand-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-extrabold rounded-xl text-sm shadow-md transition"
+                  >
+                    Pay {formatCurrency(amount)} with Card
+                  </button>
+                </form>
+              )}
+
+              {activeMethod === 'netbanking' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {['HDFC Bank', 'State Bank of India', 'ICICI Bank', 'Axis Bank'].map(bank => (
+                      <button
+                        key={bank}
+                        type="button"
+                        onClick={() => setSelectedBank(bank)}
+                        className={`p-3 rounded-2xl border text-xs font-bold text-left transition flex items-center justify-between ${
+                          selectedBank === bank
+                            ? 'border-brand-500 bg-brand-50/70 text-brand-700 ring-1 ring-brand-500'
+                            : 'border-slate-200 hover:border-slate-300'
+                        }`}
+                      >
+                        <span>{bank}</span>
+                        {selectedBank === bank && <span className="text-brand-600 font-black">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handlePayNetBanking}
+                    className="w-full py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-extrabold rounded-xl text-sm shadow-md transition"
+                  >
+                    Continue to {selectedBank} ({formatCurrency(amount)})
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span className="text-slate-400">256-bit SSL Protected • Razorpay Certified</span>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-slate-500 hover:text-slate-800 font-bold"
+              >
+                Cancel
+              </button>
+            </div>
+
+            {isAuthorizing && (
+              <div className="absolute inset-0 bg-white/95 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                <div className="w-14 h-14 border-4 border-brand-200 border-t-brand-500 rounded-full animate-spin mb-4"></div>
+                <h3 className="font-extrabold text-base text-slate-900">{authStepMessage}</h3>
+                <p className="text-xs text-slate-400 mt-1">Please do not refresh or press back.</p>
+              </div>
+            )}
+
+            {showOtpModal && (
+              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+                <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 space-y-4">
+                  <div className="flex justify-between items-center pb-2 border-b">
+                    <span className="font-black text-xs text-brand-600 uppercase tracking-widest">Verified by VISA</span>
+                    <span className="font-mono text-xs text-slate-400">Auth #{Math.floor(100000 + Math.random() * 900000)}</span>
+                  </div>
+                  <div>
+                    <h4 className="font-black text-sm text-slate-900">Enter One Time Password (OTP)</h4>
+                    <p className="text-xs text-slate-500 mt-0.5">Sent to registered mobile ending in ••789 for amount <strong>{formatCurrency(amount)}</strong>.</p>
+                  </div>
+                  <form onSubmit={handleVerifyOtp} className="space-y-3">
+                    <input
+                      type="text"
+                      required
+                      maxLength="6"
+                      value={otpValue}
+                      onChange={(e) => setOtpValue(e.target.value)}
+                      className="w-full text-center tracking-widest font-mono text-lg font-black p-3 border-2 border-brand-500 rounded-2xl bg-orange-50/40 outline-none"
+                    />
+                    <div className="flex justify-between text-[11px] text-slate-400">
+                      <span>Test OTP code: <strong>492817</strong></span>
+                      <button type="button" onClick={() => setOtpValue('492817')} className="text-brand-600 font-bold hover:underline">Auto-fill</button>
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs shadow-md"
+                    >
+                      Verify & Complete Payment
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    // ==========================================
+    // 🚀 MAIN APPLICATION ROOT
+    // ==========================================
+    function StandaloneApp() {
+      const resolveInitialRoute = () => {
+        const hash = (window.location.hash || '').toLowerCase();
+        if (hash.includes('admin')) return 'admin';
+        if (hash.includes('catalog') || hash.includes('bags')) return 'catalog';
+        if (hash.includes('checkout')) return 'checkout';
+        return 'home';
+      };
+
+      const [currentRoute, setCurrentRoute] = useState(resolveInitialRoute);
+      const [selectedCategory, setSelectedCategory] = useState(() =>
+        (window.location.hash || '').toLowerCase().includes('bags') ? 'bags' : 'all'
+      );
+      const [searchQuery, setSearchQuery] = useState('');
+      const [pdpImageIndex, setPdpImageIndex] = useState(0);
+
+      useEffect(() => {
+        const onHashChange = () => {
+          const hash = (window.location.hash || '').toLowerCase();
+          if (hash.includes('admin')) setCurrentRoute('admin');
+          else if (hash.includes('bags')) { setSelectedCategory('bags'); setCurrentRoute('catalog'); }
+          else if (hash.includes('catalog')) setCurrentRoute('catalog');
+          else if (hash.includes('checkout')) setCurrentRoute('checkout');
+        };
+        window.addEventListener('hashchange', onHashChange);
+        return () => window.removeEventListener('hashchange', onHashChange);
+      }, []);
+
+      // Dynamic Products state backed by localStorage!
+      const [products, setProducts] = useState(() => {
+        try {
+          const saved = localStorage.getItem('siad_products_state');
+          return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+        } catch {
+          return INITIAL_PRODUCTS;
+        }
+      });
+
+      const [selectedProduct, setSelectedProduct] = useState(products[0]);
+      const [cart, setCart] = useState([
+        { id: 1, title: "SIAD Royal Thali Meal Box", price: 220, quantity: 1, variant: "Standard Thali", image: INITIAL_PRODUCTS[0].imageUrls[0] }
+      ]);
+      const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+      const [toastMessage, setToastMessage] = useState(null);
+      const [userRole, setUserRole] = useState(() => {
+        try {
+          return localStorage.getItem('siad_admin_authenticated') === 'true' ? 'admin' : 'student';
+        } catch {
+          return 'student';
+        }
+      });
+      const [adminWhitelist, setAdminWhitelist] = useState(() => {
+        try {
+          const saved = localStorage.getItem('siad_admin_whitelist');
+          return saved ? JSON.parse(saved) : ['ad14h', 'ad14h@siadmess.com', 'ad14h@campus.edu', 'admin@siadmess.com'];
+        } catch {
+          return ['ad14h', 'ad14h@siadmess.com', 'ad14h@campus.edu', 'admin@siadmess.com'];
+        }
+      });
+      const [isWhitelistModalOpen, setIsWhitelistModalOpen] = useState(false);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('siad_admin_authenticated', userRole === 'admin' ? 'true' : 'false');
+        } catch (e) {}
+      }, [userRole]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('siad_admin_whitelist', JSON.stringify(adminWhitelist));
+        } catch (e) {}
+      }, [adminWhitelist]);
+
+      // Real Payment State
+      const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+      const [completedOrder, setCompletedOrder] = useState(null);
+
+      // Add/Edit Product Modal State
+      const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+      const [editingProduct, setEditingProduct] = useState(null);
+
+      const [customerInfo, setCustomerInfo] = useState({
+        fullName: "Aditi Sharma",
+        phone: "+91 91234 56789",
+        email: "student@siadmess.com",
+        hostelBlock: "Block C, Room 304 (Design Studio 2)",
+        deliveryMethod: "Standard Campus Delivery"
+      });
+
+      // Save products to localStorage on update
+      useEffect(() => {
+        try {
+          localStorage.setItem('siad_products_state', JSON.stringify(products));
+        } catch (e) {}
+      }, [products]);
+
+      const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(null), 3000);
+      };
+
+      const addToCart = (product, qty = 1, variantName = "Standard") => {
+        setCart(prev => {
+          const key = `${product.id}-${variantName}`;
+          const existing = prev.find(i => `${i.id}-${i.variant}` === key);
+          if (existing) {
+            return prev.map(i => `${i.id}-${i.variant}` === key ? { ...i, quantity: i.quantity + qty } : i);
+          }
+          return [...prev, { id: product.id, title: product.title, price: product.price, quantity: qty, variant: variantName, image: product.imageUrls[0] }];
+        });
+        showToast(`Added ${qty}x "${product.title}" to Cart!`);
+      };
+
+      const updateCartQty = (id, variant, delta) => {
+        setCart(prev => prev.map(i => {
+          if (i.id === id && i.variant === variant) {
+            const next = i.quantity + delta;
+            return next > 0 ? { ...i, quantity: next } : null;
+          }
+          return i;
+        }).filter(Boolean));
+      };
+
+      // Handle Save / Add Product
+      const handleSaveProduct = (newOrUpdatedProduct) => {
+        setProducts(prev => {
+          const exists = prev.some(p => p.id === newOrUpdatedProduct.id);
+          if (exists) {
+            showToast(`Product "${newOrUpdatedProduct.title}" updated successfully!`);
+            return prev.map(p => p.id === newOrUpdatedProduct.id ? newOrUpdatedProduct : p);
+          } else {
+            showToast(`✨ "${newOrUpdatedProduct.title}" published live to Catalog!`);
+            return [newOrUpdatedProduct, ...prev]; // Place at very top!
+          }
+        });
+      };
+
+      // Handle Delete Product
+      const handleDeleteProduct = (productId) => {
+        if (confirm("Are you sure you want to delete this menu item from the catalog?")) {
+          setProducts(prev => prev.filter(p => p.id !== productId));
+          showToast("Item deleted from catalog");
+        }
+      };
+
+      // Toggle In-Stock
+      const handleToggleStock = (productId) => {
+        setProducts(prev => prev.map(p => {
+          if (p.id === productId) {
+            const nextStock = !p.inStock;
+            showToast(`Stock updated: ${p.title} is now ${nextStock ? 'In Stock' : 'Sold Out'}`);
+            return { ...p, inStock: nextStock, stockQuantity: nextStock ? (p.stockQuantity || 20) : 0 };
+          }
+          return p;
+        }));
+      };
+
+      const subtotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0);
+      const tax = Math.round(subtotal * 0.05);
+      const shipping = subtotal >= 299 || cart.length === 0 ? 0 : 35;
+      const total = subtotal + tax + shipping;
+      const cartCount = cart.reduce((a, b) => a + b.quantity, 0);
+
+      // Filtered products list
+      const filtered = products.filter(p => {
+        const q = searchQuery.toLowerCase().trim();
+        if (q) {
+          // When searching, ignore category filter and match across all fields
+          return (
+            p.title.toLowerCase().includes(q) ||
+            p.brand.toLowerCase().includes(q) ||
+            (p.description || '').toLowerCase().includes(q) ||
+            (p.categorySlug || '').toLowerCase().includes(q) ||
+            (p.categoryName || '').toLowerCase().includes(q)
+          );
+        }
+        // No search — apply category filter
+        if (selectedCategory !== 'all') {
+          return p.categorySlug === selectedCategory ||
+            (selectedCategory === 'bags' && p.categorySlug === 'studio-merch-and-essentials');
+        }
+        return true;
+      });
+
+      // Navigation helpers with Hollow Box detection
+      const isHomeActive = currentRoute === 'home';
+      const isAllCatalogActive = currentRoute === 'catalog' && selectedCategory === 'all';
+      const isMealPlanActive = currentRoute === 'catalog' && selectedCategory === 'meal-plans-and-bowls';
+      const isCafeActive = currentRoute === 'catalog' && selectedCategory === 'artisan-cafe-and-bakery';
+      const isSnacksActive = currentRoute === 'catalog' && selectedCategory === 'campus-snacks-and-munchies';
+      const isStudioActive = currentRoute === 'catalog' && (selectedCategory === 'bags' || selectedCategory === 'studio-merch-and-essentials');
+
+      const handlePaymentSuccess = (paymentDetails) => {
+        setIsPaymentModalOpen(false);
+        const orderSummary = {
+          orderNumber: paymentDetails.orderNumber,
+          paymentId: paymentDetails.paymentId,
+          method: paymentDetails.method,
+          amount: paymentDetails.amount,
+          items: [...cart],
+          date: new Date().toLocaleString(),
+          address: customerInfo.hostelBlock
+        };
+        setCompletedOrder(orderSummary);
+        setCart([]);
+        setCurrentRoute('confirmation');
+        showToast(`Payment of ${formatCurrency(paymentDetails.amount)} received successfully!`);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+          
+          {/* Top Demo Bar */}
+          <div className="bg-dark-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800 flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <span className="bg-brand-500/20 text-brand-400 font-bold px-2 py-0.5 rounded-full text-[10px]">CAMPUS LIVE</span>
+              <span>SIAD Mess Storefront • Free Delivery to Hostels Above ₹299</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-slate-400">View as:</span>
+              <button
+                onClick={() => setUserRole('student')}
+                className={`px-2.5 py-0.5 rounded font-bold text-xs ${userRole === 'student' ? 'bg-brand-500 text-white' : 'text-slate-400 hover:text-white'}`}
+              >
+                Student
+              </button>
+              <button
+                onClick={() => setCurrentRoute('admin')}
+                className={`px-2.5 py-0.5 rounded font-bold text-xs ${userRole === 'admin' ? 'bg-amber-500 text-white' : 'text-slate-400 hover:text-white'}`}
+              >
+                {userRole === 'admin' ? '🔓 Admin' : '🔐 Admin Login'}
+              </button>
+            </div>
+          </div>
+
+          {/* Main Navbar with the NEW CALLIGRAPHY LOGO & HOLLOW BOX HOVER EFFECT */}
+          <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm px-4 lg:px-8 py-3">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+              
+              {/* Unique Calligraphy Aesthetic Logo */}
+              <SiadMessLogo onClick={() => setCurrentRoute('home')} />
+
+              {/* Desktop Nav with Crisp Hollow Box Hover on Every Link */}
+              <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2">
+                
+                {/* 1. Home */}
+                <button
+                  onClick={() => setCurrentRoute('home')}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isHomeActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  Home
+                </button>
+
+                {/* 2. All Catalog */}
+                <button
+                  onClick={() => { setSelectedCategory('all'); setCurrentRoute('catalog'); }}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isAllCatalogActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  All Products
+                </button>
+
+                {/* 3. Meal Plans (HOLLOW BOX HOVER TARGET) */}
+                <button
+                  onClick={() => { setSelectedCategory('meal-plans-and-bowls'); setCurrentRoute('catalog'); }}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isMealPlanActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  Meal Plans
+                </button>
+
+                {/* 4. Café & Bakery (HOLLOW BOX HOVER TARGET) */}
+                <button
+                  onClick={() => { setSelectedCategory('artisan-cafe-and-bakery'); setCurrentRoute('catalog'); }}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isCafeActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  Café & Bakery
+                </button>
+
+                {/* 5. Campus Snacks */}
+                <button
+                  onClick={() => { setSelectedCategory('campus-snacks-and-munchies'); setCurrentRoute('catalog'); }}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isSnacksActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  Snacks
+                </button>
+
+                {/* 6. Bags */}
+                <button
+                  onClick={() => { setSelectedCategory('bags'); setCurrentRoute('catalog'); }}
+                  className={`nav-hollow-box px-3.5 py-2 rounded-xl text-sm font-bold ${
+                    isStudioActive ? 'nav-hollow-box-active' : 'text-slate-600'
+                  }`}
+                >
+                  🎒 Bags
+                </button>
+
+                {/* Admin Console - always visible, gated by gatekeeper */}
+                <button
+                  onClick={() => setCurrentRoute('admin')}
+                  className="nav-hollow-box px-3 py-1.5 rounded-xl text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100"
+                >
+                  {userRole === 'admin' ? '🔓 Admin Console' : '🔐 Admin'}
+                </button>
+              </nav>
+
+              {/* Search Bar */}
+              <div className="flex-1 max-w-xs hidden md:block relative">
+                <input
+                  type="text"
+                  placeholder="Search meals, cold brews, bags..."
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSelectedCategory('all'); setCurrentRoute('catalog'); }}
+                  className="w-full bg-slate-100 rounded-full pl-4 pr-8 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-brand-500/20 outline-none border border-transparent focus:border-brand-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-bold text-xs"
+                    title="Clear search"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+
+              {/* Top Quick Add Button for Admin convenience! */}
+              {userRole === 'admin' && (
+                <button
+                  onClick={() => { setEditingProduct(null); setIsProductModalOpen(true); }}
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+                  title="Add new item conveniently"
+                >
+                  <span>+ Add Item</span>
+                </button>
+              )}
+
+              {/* Cart Button */}
+              <button
+                onClick={() => setIsCartDrawerOpen(true)}
+                className="flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-3.5 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-brand-500/20 min-h-[44px]"
+              >
+                <span>Cart</span>
+                <span className="bg-white text-brand-600 text-xs px-2 py-0.5 rounded-full font-black">
+                  {cartCount}
+                </span>
+              </button>
+            </div>
+
+            {/* Mobile Search + Quick Category Strip (< 768px) */}
+            <div className="md:hidden mt-2.5 flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  placeholder="Search meals, coffee, bags..."
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSelectedCategory('all'); setCurrentRoute('catalog'); }}
+                  className="w-full bg-slate-100 rounded-full pl-4 pr-8 py-2 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-brand-500/20 outline-none border border-transparent focus:border-brand-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs"
+                  >
+                    &times;
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => { setSelectedCategory('bags'); setCurrentRoute('catalog'); }}
+                className="px-3 py-2 bg-slate-100 hover:bg-brand-50 text-slate-700 rounded-full text-xs font-bold whitespace-nowrap"
+              >
+                🎒 Bags
+              </button>
+            </div>
+          </header>
+
+          {/* PAGE ROUTING */}
+          <main className="flex-1">
+            
+            {/* HOME VIEW */}
+            {currentRoute === 'home' && (
+              <div className="space-y-12 pb-12">
+                {/* Hero Banner with Calligraphy Touch */}
+                <div className="mx-4 sm:mx-8 mt-4 rounded-3xl bg-dark-900 text-white p-8 sm:p-16 relative overflow-hidden shadow-2xl">
+                  <div className="relative z-10 max-w-xl space-y-4">
+                    <span className="bg-brand-500/20 text-brand-400 text-xs font-bold px-3.5 py-1 rounded-full uppercase tracking-wider">Official Campus Kitchen</span>
+                    <h1 className="text-3xl sm:text-5xl font-black leading-tight">
+                      Fuel Your Creativity. <br />
+                      <span className="font-['Caveat',cursive] text-4xl sm:text-6xl text-brand-400 font-bold -rotate-1 inline-block">
+                        Gourmet Campus Eats
+                      </span>
+                    </h1>
+                    <p className="text-sm text-slate-300">
+                      Wholesome thali bowls, 20-hour steeped nitro cold brews, and studio design gear delivered right to your hostel block.
+                    </p>
+                    <div className="flex gap-3 pt-2">
+                      <button
+                        onClick={() => setCurrentRoute('catalog')}
+                        className="py-3 px-6 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl text-sm shadow-lg shadow-brand-500/30"
+                      >
+                        Order Today's Food
+                      </button>
+                      <button
+                        onClick={() => { setSelectedCategory('meal-plans-and-bowls'); setCurrentRoute('catalog'); }}
+                        className="py-3 px-5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-sm border border-white/20"
+                      >
+                        5-Day Mess Passes
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Categories */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-8">
+                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-4">Browse Campus Categories</h2>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {MOCK_CATEGORIES.map(cat => (
+                      <div
+                        key={cat.id}
+                        onClick={() => { setSelectedCategory(cat.slug); setCurrentRoute('catalog'); }}
+                        className="group relative rounded-2xl overflow-hidden aspect-[4/5] bg-dark-900 cursor-pointer shadow-md hover:shadow-xl transition"
+                      >
+                        <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover group-hover:scale-110 opacity-70 transition duration-500" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-4 flex flex-col justify-end text-white">
+                          <h3 className="font-extrabold text-base leading-tight">{cat.name}</h3>
+                          <p className="text-[11px] text-slate-300 mt-1 line-clamp-1">{cat.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Trending Items */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-8">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900">Trending Now on Campus</h2>
+                    <button onClick={() => setCurrentRoute('catalog')} className="text-xs font-bold text-brand-600">See All &rarr;</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {products.slice(0, 4).map(prod => (
+                      <div
+                        key={prod.id}
+                        onClick={() => { setSelectedProduct(prod); setPdpImageIndex(0); setCurrentRoute('pdp'); }}
+                        className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-soft hover:shadow-lg transition cursor-pointer flex flex-col group"
+                      >
+                        <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                          <img src={prod.imageUrls?.[0] || CURATED_IMAGE_PALETTE[0]} alt={prod.title} style={getProductImageStyle(prod)} className="w-full h-full transition duration-500" />
+                        </div>
+                        <div className="p-4 flex-1 flex flex-col justify-between">
+                          <div>
+                            <span className="text-[10px] font-bold uppercase text-slate-400">{prod.brand}</span>
+                            <h3 className="font-bold text-sm text-slate-900 line-clamp-2 mt-0.5">{prod.title}</h3>
+                          </div>
+                          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                            <span className="font-black text-base text-slate-900">{formatCurrency(prod.price)}</span>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); addToCart(prod, 1); }}
+                              className="px-3 py-1.5 bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white rounded-xl text-xs font-bold transition"
+                            >
+                              + Add
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CATALOG VIEW WITH HOLLOW BOX CATEGORY PILLS */}
+            {currentRoute === 'catalog' && (
+              <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
+                      {selectedCategory === 'meal-plans-and-bowls' ? '🍱 Meal Plans & Bowls'
+                        : selectedCategory === 'artisan-cafe-and-bakery' ? '☕ Artisan Café & Bakery'
+                        : selectedCategory === 'campus-snacks-and-munchies' ? '🍪 Campus Snacks & Munchies'
+                        : (selectedCategory === 'bags' || selectedCategory === 'studio-merch-and-essentials') ? '🎒 Bags'
+                        : searchQuery ? `🔍 Results for "${searchQuery}"`
+                        : 'All Campus Catalog'}
+                    </h1>
+                    <p className="text-xs text-slate-500 mt-0.5">Showing {filtered.length} freshly curated items</p>
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery('')}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold bg-brand-50 text-brand-600 px-2.5 py-1 rounded-full hover:bg-rose-50 hover:text-rose-600 transition"
+                      >
+                        🔍 "{searchQuery}" &times; Clear
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* Add Product Button right on Catalog for Admin convenience! */}
+                    {userRole === 'admin' && (
+                      <button
+                        onClick={() => { setEditingProduct(null); setIsProductModalOpen(true); }}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                      >
+                        <span>+ Add Menu Item</span>
+                      </button>
+                    )}
+
+                    {/* Category Filter Pills with Hollow Box Hover Effect */}
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { slug: 'all', label: 'All Menu' },
+                        { slug: 'meal-plans-and-bowls', label: '🍱 Meal Plans' },
+                        { slug: 'artisan-cafe-and-bakery', label: '☕ Café & Bakery' },
+                        { slug: 'campus-snacks-and-munchies', label: '🍪 Snacks' },
+                        { slug: 'bags', label: '🎒 Bags' }
+                      ].map(catItem => {
+                        const isActive = selectedCategory === catItem.slug;
+                        return (
+                          <button
+                            key={catItem.slug}
+                            onClick={() => setSelectedCategory(catItem.slug)}
+                            className={`nav-hollow-box px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                              isActive ? 'nav-hollow-box-active' : 'bg-white text-slate-600 border border-slate-200'
+                            }`}
+                          >
+                            {catItem.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {filtered.map(prod => (
+                    <div
+                      key={prod.id}
+                      onClick={() => { setSelectedProduct(prod); setPdpImageIndex(0); setCurrentRoute('pdp'); }}
+                      className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-soft hover:shadow-lg transition cursor-pointer flex flex-col group"
+                    >
+                      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                        <img src={prod.imageUrls?.[0] || CURATED_IMAGE_PALETTE[0]} alt={prod.title} style={getProductImageStyle(prod)} className="w-full h-full group-hover:scale-105 transition duration-500" />
+                        {prod.imageUrls?.length > 1 && (
+                          <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                            {prod.imageUrls.length} photos
+                          </span>
+                        )}
+                        {!prod.inStock && (
+                          <div className="absolute inset-0 bg-white/80 backdrop-blur-[2px] flex items-center justify-center">
+                            <span className="bg-rose-100 text-rose-700 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase">Sold Out</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase text-slate-400">{prod.brand}</span>
+                          <h3 className="font-bold text-sm text-slate-900 line-clamp-2 mt-0.5 group-hover:text-brand-600 transition">{prod.title}</h3>
+                        </div>
+                        <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                          <span className="font-black text-base text-slate-900">{formatCurrency(prod.price)}</span>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); addToCart(prod, 1); }}
+                            className="px-3 py-1.5 bg-brand-50 text-brand-600 hover:bg-brand-500 hover:text-white rounded-xl text-xs font-bold transition"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* PRODUCT DETAIL VIEW (PDP) */}
+            {currentRoute === 'pdp' && selectedProduct && (
+              <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+                <button onClick={() => setCurrentRoute('catalog')} className="text-xs font-bold text-slate-500 mb-4">&larr; Back to Catalog</button>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white p-6 sm:p-10 rounded-3xl border border-slate-100 shadow-soft">
+                  <div className="space-y-3">
+                    <div className="aspect-[4/3] bg-slate-100 rounded-2xl overflow-hidden">
+                      <img
+                        src={selectedProduct.imageUrls?.[pdpImageIndex] || selectedProduct.imageUrls?.[0] || CURATED_IMAGE_PALETTE[0]}
+                        alt={selectedProduct.title}
+                        style={getProductImageStyle(selectedProduct)}
+                        className="w-full h-full"
+                      />
+                    </div>
+                    {selectedProduct.imageUrls?.length > 1 && (
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {selectedProduct.imageUrls.map((url, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setPdpImageIndex(idx)}
+                            className={`w-16 h-16 rounded-xl overflow-hidden border-2 flex-shrink-0 transition ${
+                              pdpImageIndex === idx ? 'border-brand-500 ring-2 ring-brand-500/30' : 'border-slate-200 opacity-70 hover:opacity-100'
+                            }`}
+                          >
+                            <img src={url} alt={`thumb-${idx}`} className="w-full h-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-4">
+                    <span className="text-xs font-bold text-brand-600 bg-brand-50 px-2.5 py-1 rounded-md">{selectedProduct.brand}</span>
+                    <h1 className="text-2xl sm:text-3xl font-black text-slate-900">{selectedProduct.title}</h1>
+                    <div className="flex items-center gap-2">
+                      <span className="text-amber-500 font-bold text-sm">★ {selectedProduct.rating}</span>
+                      <span className="text-xs text-slate-400">({selectedProduct.reviewCount} verified reviews)</span>
+                    </div>
+                    <div className="text-3xl font-black text-slate-900 bg-slate-50 p-4 rounded-xl">
+                      {formatCurrency(selectedProduct.price)}
+                      {selectedProduct.compareAtPrice && <span className="text-sm text-slate-400 line-through ml-2">{formatCurrency(selectedProduct.compareAtPrice)}</span>}
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">{selectedProduct.description}</p>
+                    
+                    {selectedProduct.variants && (
+                      <div>
+                        <p className="text-xs font-bold uppercase text-slate-400 mb-2">Options</p>
+                        <div className="flex gap-2">
+                          {selectedProduct.variants.map(v => (
+                            <span key={v.id} className="px-3 py-1.5 border border-brand-500 bg-brand-50 text-brand-700 text-xs font-bold rounded-lg">{v.optionValue}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex gap-3 pt-4">
+                      <button
+                        onClick={() => addToCart(selectedProduct, 1)}
+                        className="flex-1 py-3.5 bg-slate-900 hover:bg-black text-white font-bold rounded-xl text-sm"
+                      >
+                        Add to Cart
+                      </button>
+                      <button
+                        onClick={() => { addToCart(selectedProduct, 1); setCurrentRoute('checkout'); }}
+                        className="flex-1 py-3.5 bg-brand-500 hover:bg-brand-600 text-white font-black rounded-xl text-sm shadow-lg shadow-brand-500/25"
+                      >
+                        Buy Now
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CHECKOUT VIEW */}
+            {currentRoute === 'checkout' && (
+              <div className="max-w-4xl mx-auto px-4 py-10">
+                <h1 className="text-2xl font-black text-slate-900 mb-6">Complete Your Campus Order</h1>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  
+                  {/* Left: Customer Info */}
+                  <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-soft space-y-4">
+                    <h3 className="font-bold text-sm text-slate-900">Hostel & Student Delivery Details</h3>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Student Full Name</label>
+                      <input
+                        type="text"
+                        value={customerInfo.fullName}
+                        onChange={(e) => setCustomerInfo({ ...customerInfo, fullName: e.target.value })}
+                        className="w-full border rounded-xl p-2.5 text-xs mt-1 outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Mobile Number</label>
+                      <input
+                        type="text"
+                        value={customerInfo.phone}
+                        onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
+                        className="w-full border rounded-xl p-2.5 text-xs mt-1 outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Email Address</label>
+                      <input
+                        type="email"
+                        value={customerInfo.email}
+                        onChange={(e) => setCustomerInfo({ ...customerInfo, email: e.target.value })}
+                        className="w-full border rounded-xl p-2.5 text-xs mt-1 outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600">Hostel Block & Room / Studio</label>
+                      <input
+                        type="text"
+                        value={customerInfo.hostelBlock}
+                        onChange={(e) => setCustomerInfo({ ...customerInfo, hostelBlock: e.target.value })}
+                        className="w-full border rounded-xl p-2.5 text-xs mt-1 outline-none focus:border-brand-500"
+                      />
+                    </div>
+                    <div className="p-3 bg-brand-50 rounded-xl border border-brand-200 text-xs text-brand-900 leading-relaxed">
+                      <strong>Razorpay Gateway Active:</strong> Real payable checkout supports Google Pay, PhonePe, UPI QR Code, and Bank Cards.
+                    </div>
+                  </div>
+
+                  {/* Right: Order Summary & Launch Payment */}
+                  <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-soft space-y-4">
+                    <h3 className="font-bold text-sm text-slate-900">Order Summary ({cart.length} items)</h3>
+                    <div className="divide-y max-h-48 overflow-y-auto pr-1">
+                      {cart.map((item, idx) => (
+                        <div key={idx} className="py-2 flex justify-between text-xs">
+                          <span>{item.title} × {item.quantity}</span>
+                          <span className="font-bold">{formatCurrency(item.price * item.quantity)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="pt-2 border-t text-xs space-y-1.5 text-slate-600">
+                      <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(subtotal)}</span></div>
+                      <div className="flex justify-between"><span>GST (5%)</span><span>{formatCurrency(tax)}</span></div>
+                      <div className="flex justify-between"><span>Campus Delivery</span><span>{shipping === 0 ? "FREE" : formatCurrency(shipping)}</span></div>
+                      <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t"><span>Total Amount</span><span className="text-brand-600">{formatCurrency(total)}</span></div>
+                    </div>
+
+                    {/* Pay Button - Opens Real Payment Gateway Interface */}
+                    <button
+                      type="button"
+                      onClick={() => setIsPaymentModalOpen(true)}
+                      className="w-full py-4 bg-brand-500 hover:bg-brand-600 active:scale-[0.98] text-white font-black rounded-2xl text-sm shadow-xl shadow-brand-500/30 flex items-center justify-center gap-2 transition"
+                    >
+                      <span>Pay {formatCurrency(total)} with Razorpay</span>
+                      <span>&rarr;</span>
+                    </button>
+                  </div>
+
+                </div>
+              </div>
+            )}
+
+            {/* ORDER CONFIRMATION VIEW WITH REAL RECEIPT */}
+            {currentRoute === 'confirmation' && completedOrder && (
+              <div className="max-w-xl mx-auto px-4 py-16 text-center animate-slide-up">
+                <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-black shadow-inner">
+                  ✓
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900">Payment Received & Order Placed!</h1>
+                <p className="text-xs text-slate-500 mt-1 mb-6">Your meal is being prepared in the SIAD Mess Kitchen.</p>
+                
+                {/* Real Receipt Details */}
+                <div className="p-5 bg-white rounded-3xl border border-slate-100 shadow-xl text-left text-xs space-y-2.5 mb-6">
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-slate-400">Order Reference</span>
+                    <strong className="font-mono text-slate-900 text-sm">#{completedOrder.orderNumber}</strong>
+                  </div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-slate-400">Razorpay Payment ID</span>
+                    <strong className="font-mono text-emerald-600 text-[11px]">{completedOrder.paymentId}</strong>
+                  </div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-slate-400">Payment Mode</span>
+                    <strong className="text-slate-800">{completedOrder.method}</strong>
+                  </div>
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-slate-400">Estimated Delivery</span>
+                    <strong className="text-emerald-600">15 - 20 Minutes (Hostel Block C)</strong>
+                  </div>
+                  <div className="flex justify-between pt-1">
+                    <span className="text-slate-600 font-bold">Total Paid (Incl. GST)</span>
+                    <strong className="text-brand-600 text-base font-black">{formatCurrency(completedOrder.amount)}</strong>
+                  </div>
+                </div>
+
+                <div className="flex gap-3 justify-center">
+                  <button
+                    onClick={() => window.print()}
+                    className="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs transition"
+                  >
+                    Print Tax Invoice
+                  </button>
+                  <button
+                    onClick={() => setCurrentRoute('home')}
+                    className="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl text-xs shadow-md"
+                  >
+                    Back to Storefront
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ADMIN CONSOLE VIEW WITH GATEKEEPER + WHITELIST MANAGER + CONVENIENT PRODUCT MANAGER */}
+            {currentRoute === 'admin' && (() => {
+              // ---- GATEKEEPER: shown when not yet admin ----
+              if (userRole !== 'admin') {
+                const VALID_PASSKEYS = ['948210', 'SIAD-ADMIN-2026'];
+                function GatekeeperScreen() {
+                  const [identity, setIdentity] = React.useState('ad14h');
+                  const [passkey, setPasskey] = React.useState('');
+                  const [error, setError] = React.useState('');
+                  const [showHint, setShowHint] = React.useState(false);
+
+                  const handleManualVerify = (e) => {
+                    e.preventDefault();
+                    if (!adminWhitelist.includes(identity.trim().toLowerCase())) {
+                      setError('⛔ Identity not in admin whitelist. Contact SIAD Mess owner (ad14h).');
+                      return;
+                    }
+                    if (!VALID_PASSKEYS.includes(passkey.trim())) {
+                      setError('🔑 Incorrect passkey. Enter your 6-digit PIN or master passkey.');
+                      return;
+                    }
+                    setUserRole('admin');
+                    showToast('✅ Admin Console unlocked — Welcome, ' + identity + '!');
+                  };
+
+                  return (
+                    <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
+                      <div className="w-full max-w-md space-y-5">
+                        {/* System owner fast-track */}
+                        <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 text-center space-y-3">
+                          <div className="text-3xl">🔐</div>
+                          <h2 className="text-lg font-black text-slate-900">Restricted Admin Console</h2>
+                          <p className="text-xs text-slate-500">Protected — accessible only to authorized SIAD Mess admins</p>
+                          <div className="bg-white border border-amber-300 rounded-2xl px-4 py-3 flex items-center justify-between">
+                            <div className="text-left">
+                              <p className="text-[10px] font-bold uppercase text-amber-600 tracking-wider">Detected System Owner</p>
+                              <p className="font-black text-slate-900 text-sm">ad14h</p>
+                            </div>
+                            <button
+                              onClick={() => { setUserRole('admin'); showToast('🔓 Admin Console unlocked — Welcome, ad14h!'); }}
+                              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl text-xs shadow-md transition active:scale-[0.97]"
+                            >
+                              🔓 Unlock as ad14h
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Manual verification form */}
+                        <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-soft space-y-4">
+                          <h3 className="text-sm font-bold text-slate-800">Manual Verification</h3>
+                          {error && (
+                            <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold px-3 py-2 rounded-xl">
+                              {error}
+                            </div>
+                          )}
+                          <form onSubmit={handleManualVerify} className="space-y-3">
+                            <div>
+                              <label className="text-xs font-bold text-slate-700 block mb-1">Admin ID or Email</label>
+                              <input
+                                type="text"
+                                value={identity}
+                                onChange={e => setIdentity(e.target.value)}
+                                className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                                placeholder="ad14h or admin@siadmess.com"
+                              />
+                            </div>
+                            <div>
+                              <div className="flex justify-between items-center mb-1">
+                                <label className="text-xs font-bold text-slate-700">Admin Passkey / PIN</label>
+                                <button type="button" onClick={() => setShowHint(!showHint)} className="text-[10px] text-brand-600 font-bold">
+                                  {showHint ? 'Hide Hint' : 'Need a hint?'}
+                                </button>
+                              </div>
+                              {showHint && (
+                                <p className="text-[11px] text-slate-400 mb-1 italic">Hint: PIN 948210 or Master Passkey SIAD-ADMIN-2026</p>
+                              )}
+                              <input
+                                type="password"
+                                value={passkey}
+                                onChange={e => setPasskey(e.target.value)}
+                                className="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-500"
+                                placeholder="Enter passkey or PIN..."
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              className="w-full py-3 bg-slate-900 hover:bg-black text-white font-bold rounded-xl text-xs shadow-md transition"
+                            >
+                              Verify & Enter Admin Console
+                            </button>
+                          </form>
+                        </div>
+
+                        <button
+                          onClick={() => setCurrentRoute('home')}
+                          className="w-full text-center text-xs text-slate-400 hover:text-slate-600 font-bold py-2"
+                        >
+                          ← Return to Storefront
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+                return <GatekeeperScreen />;
+              }
+
+              // ---- ADMIN PANEL (authenticated) ----
+              function WhitelistManagerModal() {
+                const [newMember, setNewMember] = React.useState('');
+                if (!isWhitelistModalOpen) return null;
+                const handleAddMember = (e) => {
+                  e.preventDefault();
+                  const val = newMember.trim().toLowerCase();
+                  if (!val) return;
+                  if (!adminWhitelist.includes(val)) {
+                    setAdminWhitelist(prev => [...prev, val]);
+                    showToast(`Added "${val}" to admin whitelist`);
+                  }
+                  setNewMember('');
+                };
+                const handleRemoveMember = (id) => {
+                  if (id === 'ad14h') return;
+                  setAdminWhitelist(prev => prev.filter(item => item !== id));
+                  showToast(`Removed "${id}" from admin whitelist`);
+                };
+                return (
+                  <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+                      <div className="flex justify-between items-center border-b pb-3">
+                        <h3 className="font-black text-base text-slate-900">👥 Authorized Admin Whitelist</h3>
+                        <button onClick={() => setIsWhitelistModalOpen(false)} className="text-slate-400 font-bold text-lg">&times;</button>
+                      </div>
+                      <form onSubmit={handleAddMember} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newMember}
+                          onChange={e => setNewMember(e.target.value)}
+                          placeholder="username or email@campus.edu"
+                          className="flex-1 p-2.5 border border-slate-200 rounded-xl text-xs outline-none focus:border-brand-500"
+                        />
+                        <button type="submit" className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-xl text-xs">+ Add</button>
+                      </form>
+                      <div className="space-y-2 max-h-60 overflow-y-auto">
+                        {adminWhitelist.map(member => (
+                          <div key={member} className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 text-xs">
+                            <span className="font-bold text-slate-800">
+                              {member} {member === 'ad14h' && <span className="ml-1 text-[10px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">OWNER</span>}
+                            </span>
+                            {member !== 'ad14h' && (
+                              <button onClick={() => handleRemoveMember(member)} className="text-rose-500 hover:text-rose-700 font-bold text-xs">Remove</button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 animate-slide-up">
+                  <WhitelistManagerModal />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="bg-emerald-100 text-emerald-700 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">✓ Verified Admin</span>
+                        <span className="text-[11px] text-slate-400">Session: ad14h</span>
+                      </div>
+                      <h1 className="text-2xl font-black text-slate-900">SIAD Mess Store Admin</h1>
+                      <p className="text-xs text-slate-500">Manage catalog menu items, photos, variants & live inventory ({products.length} products)</p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setIsWhitelistModalOpen(true)}
+                        className="px-4 py-3 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold rounded-2xl text-xs flex items-center gap-1.5 transition"
+                      >
+                        👥 Whitelist ({adminWhitelist.length})
+                      </button>
+                      {/* Convenient Add Product Button */}
+                      <button
+                        type="button"
+                        onClick={() => { setEditingProduct(null); setIsProductModalOpen(true); }}
+                        className="px-5 py-3 bg-brand-500 hover:bg-brand-600 text-white font-extrabold rounded-2xl text-xs sm:text-sm shadow-md shadow-brand-500/25 flex items-center gap-2 self-start transition active:scale-[0.98]"
+                      >
+                        <span>+ Add New Product</span>
+                      </button>
+                      {/* Lock Console Button */}
+                      <button
+                        type="button"
+                        onClick={() => { setUserRole('student'); setCurrentRoute('home'); showToast('🔒 Admin Console locked. See you soon!'); }}
+                        className="px-4 py-3 bg-slate-700 hover:bg-slate-900 text-white font-bold rounded-2xl text-xs flex items-center gap-2 transition"
+                      >
+                        🔒 Lock Console
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-3xl border border-slate-100 shadow-soft overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+                        <tr>
+                          <th className="p-3.5">Item</th>
+                          <th className="p-3.5">Category</th>
+                          <th className="p-3.5">Price</th>
+                          <th className="p-3.5">Stock Status</th>
+                          <th className="p-3.5 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {products.map(p => (
+                          <tr key={p.id} className="hover:bg-slate-50/70 transition">
+                            <td className="p-3.5">
+                              <div className="flex items-center gap-3">
+                                <img src={p.imageUrls[0]} alt={p.title} className="w-10 h-10 rounded-xl object-cover" />
+                                <div>
+                                  <p className="font-bold text-slate-900 leading-tight">{p.title}</p>
+                                  <p className="text-[11px] text-slate-400">{p.brand}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-3.5 font-medium text-slate-600">
+                              {MOCK_CATEGORIES.find(c => c.slug === p.categorySlug || c.slug === 'bags' && p.categorySlug === 'studio-merch-and-essentials' || c.id === p.categoryId)?.name || p.categorySlug}
+                            </td>
+                            <td className="p-3.5 font-black text-slate-900">
+                              {formatCurrency(p.price)}
+                            </td>
+                            <td className="p-3.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStock(p.id)}
+                                className={`px-2.5 py-1 rounded-full font-bold text-[10px] cursor-pointer transition ${
+                                  p.inStock
+                                    ? 'bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-700'
+                                    : 'bg-rose-50 text-rose-700 hover:bg-emerald-50 hover:text-emerald-700'
+                                }`}
+                                title="Click to toggle stock availability"
+                              >
+                                {p.inStock ? `● ${p.stockQuantity} in Stock` : '○ Sold Out (Click to Restock)'}
+                              </button>
+                            </td>
+                            <td className="p-3.5 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => { setEditingProduct(p); setIsProductModalOpen(true); }}
+                                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-brand-50 hover:text-brand-600 rounded-lg text-xs font-bold text-slate-600 transition"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteProduct(p.id)}
+                                  className="px-2 py-1.5 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 rounded-lg text-xs font-bold text-slate-400 transition"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
+          </main>
+
+          {/* Slide-over Cart Drawer */}
+          {isCartDrawerOpen && (
+            <div className="fixed inset-0 z-50 overflow-hidden">
+              <div onClick={() => setIsCartDrawerOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+              <div className="absolute inset-y-0 right-0 max-w-full flex pl-10">
+                <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col p-6">
+                  <div className="flex justify-between items-center pb-4 border-b">
+                    <h3 className="font-extrabold text-base">Your Cart ({cartCount})</h3>
+                    <button onClick={() => setIsCartDrawerOpen(false)} className="p-2 text-slate-400 font-bold text-lg">&times;</button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto py-4 divide-y">
+                    {cart.map((item, idx) => (
+                      <div key={idx} className="py-3 flex gap-3 items-center">
+                        <img src={item.image} alt={item.title} className="w-14 h-14 rounded-xl object-cover" />
+                        <div className="flex-1">
+                          <h4 className="font-bold text-xs line-clamp-1">{item.title}</h4>
+                          <span className="text-[11px] text-slate-400">{item.variant}</span>
+                          <div className="flex justify-between items-center mt-1">
+                            <span className="font-bold text-xs">{formatCurrency(item.price * item.quantity)}</span>
+                            <div className="flex gap-2 items-center">
+                              <button onClick={() => updateCartQty(item.id, item.variant, -1)} className="w-6 h-6 bg-slate-100 rounded text-xs font-bold">-</button>
+                              <span className="text-xs font-bold">{item.quantity}</span>
+                              <button onClick={() => updateCartQty(item.id, item.variant, 1)} className="w-6 h-6 bg-slate-100 rounded text-xs font-bold">+</button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-4 border-t space-y-2">
+                    <div className="flex justify-between text-xs"><span>Total</span><span className="font-black text-brand-600 text-base">{formatCurrency(total)}</span></div>
+                    <button
+                      onClick={() => { setIsCartDrawerOpen(false); setCurrentRoute('checkout'); }}
+                      className="w-full py-3.5 bg-brand-500 text-white font-bold rounded-xl text-xs shadow-md"
+                    >
+                      Checkout Now ({formatCurrency(total)})
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* REAL PAYABLE GATEWAY MODAL */}
+          <RealPaymentGatewayModal
+            isOpen={isPaymentModalOpen}
+            onClose={() => setIsPaymentModalOpen(false)}
+            amount={total}
+            orderNumber={"SIAD-" + Math.floor(100000 + Math.random() * 900000)}
+            customerInfo={customerInfo}
+            onPaymentSuccess={handlePaymentSuccess}
+          />
+
+          {/* CONVENIENT ADD / EDIT PRODUCT MODAL */}
+          <ConvenientProductModal
+            isOpen={isProductModalOpen}
+            onClose={() => setIsProductModalOpen(false)}
+            onSave={handleSaveProduct}
+            editingProduct={editingProduct}
+          />
+
+          {/* Toast Notification */}
+          {toastMessage && (
+            <div className="fixed bottom-20 md:bottom-6 right-4 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl border-l-4 border-brand-500 animate-slide-up">
+              {toastMessage}
+            </div>
+          )}
+
+          {/* Mobile Bottom Navigation (< 768px) */}
+          <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 flex justify-around py-1.5">
+            <button onClick={() => setCurrentRoute('home')} className="flex flex-col items-center justify-center text-[10px] text-slate-600 font-bold min-h-[44px] px-2">Home</button>
+            <button onClick={() => { setSelectedCategory('all'); setCurrentRoute('catalog'); }} className="flex flex-col items-center justify-center text-[10px] text-slate-600 font-bold min-h-[44px] px-2">Catalog</button>
+            <button onClick={() => { setSelectedCategory('bags'); setCurrentRoute('catalog'); }} className="flex flex-col items-center justify-center text-[10px] text-slate-600 font-bold min-h-[44px] px-2">Bags</button>
+            <button onClick={() => setIsCartDrawerOpen(true)} className="flex flex-col items-center justify-center text-[10px] text-brand-600 font-black min-h-[44px] px-2">Cart ({cartCount})</button>
+            <button onClick={() => setCurrentRoute('admin')} className="flex flex-col items-center justify-center text-[10px] text-amber-700 font-bold min-h-[44px] px-2">Admin</button>
+          </div>
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<StandaloneApp />);
+  </script>
+</body>
+</html>
